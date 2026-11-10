@@ -295,9 +295,27 @@ const TripVoucherForm = ({
             </div>
 
             <div className="space-y-3">
+              {/* Trip Type Selector */}
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Starting Location <span className="text-[#D94343]">*</span>
+                  Trip Type
+                </label>
+                <select
+                  value={formData.tripType || 'One Way'}
+                  onChange={(e) => handleChange('tripType', e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-[#E5E5E5] bg-white text-[#222222] focus:outline-none focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] transition-colors"
+                >
+                  <option value="One Way">One Way Trip</option>
+                  <option value="Round Trip">Round Trip</option>
+                  <option value="Airport Transfer">Airport Transfer</option>
+                  <option value="Local Package">Local Package (City Use)</option>
+                  <option value="Outstation">Outstation Journey</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
+                  Pickup / Starting Location <span className="text-[#D94343]">*</span>
                 </label>
                 <div className="relative">
                   <MapPin className="w-3.5 h-3.5 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -320,7 +338,7 @@ const TripVoucherForm = ({
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Destination <span className="text-[#D94343]">*</span>
+                  Drop / Destination Location <span className="text-[#D94343]">*</span>
                 </label>
                 <div className="relative">
                   <Navigation className="w-3.5 h-3.5 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -339,6 +357,20 @@ const TripVoucherForm = ({
                 {errors.destination && (
                   <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.destination}</span>
                 )}
+              </div>
+
+              {/* Intermediate Stops */}
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
+                  Intermediate Stops / Via Route <span className="text-[10px] text-[#888888] font-normal">(Optional, separated by commas)</span>
+                </label>
+                <input
+                  type="text"
+                  value={Array.isArray(formData.intermediateStops) ? formData.intermediateStops.join(', ') : (formData.intermediateStops || '')}
+                  onChange={(e) => handleChange('intermediateStops', e.target.value)}
+                  placeholder="e.g. Aluva, Angamaly, Chalakudy"
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-[#E5E5E5] bg-white focus:outline-none focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] transition-colors text-[#222222]"
+                />
               </div>
 
               {/* Starting KM, Closing KM & Total KM */}
