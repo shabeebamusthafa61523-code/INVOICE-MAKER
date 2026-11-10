@@ -8,17 +8,24 @@ export default {
     extend: {
       colors: {
         destin: {
-          forest: '#003D2F',       // Primary Deep Forest Green from Logo
-          dark: '#004B38',         // Premium Dark Green
-          lime: '#D8EB29',         // Official Lime Yellow Accent
-          limeHover: '#C6D922',    // Interactive Lime Hover
-          soft: '#F5F8F5',         // Soft Luxury Background
-          textDark: '#102B24',     // Dark High-Contrast Text
-          textMuted: '#718078',    // Refined Muted Text
-          border: '#DCE7E0',       // Subtle Border
+          bg: '#FFFFFF',
           card: '#FFFFFF',
-          forestLight: '#074838',
-          forestDeep: '#002B21'
+          secondaryBg: '#F8F9FA',
+          textPrimary: '#222222',
+          textSecondary: '#666666',
+          border: '#E5E5E5',
+          inputBg: '#FFFFFF',
+          btnBg: '#FFFFFF',
+          btnText: '#222222',
+          hover: '#F5F5F5',
+          divider: '#EEEEEE',
+          primary: '#222222',
+          secondary: '#666666',
+          muted: '#666666',
+          accent: '#222222',
+          success: '#168653',
+          warning: '#D99519',
+          danger: '#D94343'
         }
       },
       fontFamily: {

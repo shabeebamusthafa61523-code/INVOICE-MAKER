@@ -6,6 +6,7 @@ import './TripVoucherPrint.css';
 /**
  * Dedicated Print Component for Destin Cabs Trip Voucher
  * Renders ONLY during browser printing (window.print()) on standard A4 portrait.
+ * Clean, pure white corporate theme with original logo preserved.
  * 
  * @param {Object} props
  * @param {Object} props.voucher - The voucher data object to print
@@ -49,17 +50,17 @@ const TripVoucherPrint = ({ voucher = {} }) => {
           
           {/* Logo & Legal Entity */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ padding: '6px', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)' }}>
-              <DestinLogo variant="dark" style={{ height: '34px', width: 'auto', display: 'block' }} />
+            <div style={{ shrink: 0 }}>
+              <DestinLogo variant="square" style={{ height: '36px', width: 'auto', display: 'block' }} />
             </div>
             <div>
-              <div style={{ fontSize: '11pt', fontWeight: 900, color: '#D8EB29', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '11pt', fontWeight: 900, color: '#222222', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
                 DESTIN PRIVATE LIMITED
               </div>
-              <div style={{ fontSize: '8pt', fontWeight: 700, color: '#A7F3D0', letterSpacing: '0.5px', textTransform: 'uppercase', marginTop: '2px' }}>
-                DESTIN CABS • PREMIUM DESTINATION MOBILITY
+              <div style={{ fontSize: '8pt', fontWeight: 700, color: '#666666', letterSpacing: '0.5px', textTransform: 'uppercase', marginTop: '2px' }}>
+                DESTIN CABS • PREMIUM CORPORATE MOBILITY
               </div>
-              <div style={{ fontSize: '7.5pt', color: '#D1FAE5', marginTop: '3px', maxWidth: '380px', lineHeight: 1.25 }}>
+              <div style={{ fontSize: '7.5pt', color: '#666666', marginTop: '3px', maxWidth: '380px', lineHeight: 1.25 }}>
                 Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037
               </div>
             </div>
@@ -67,13 +68,13 @@ const TripVoucherPrint = ({ voucher = {} }) => {
 
           {/* Document Title & Contact */}
           <div style={{ textAlign: 'right', shrink: 0 }}>
-            <div style={{ display: 'inline-block', backgroundColor: '#D8EB29', color: '#003D2F', padding: '4px 12px', borderRadius: '4px', fontWeight: 900, fontSize: '12pt', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <div style={{ display: 'inline-block', backgroundColor: '#F8F9FA', color: '#222222', border: '1px solid #E5E5E5', padding: '4px 12px', borderRadius: '4px', fontWeight: 900, fontSize: '11pt', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
               TRIP VOUCHER
             </div>
-            <div style={{ fontSize: '9pt', fontWeight: 800, color: '#D8EB29', marginTop: '5px' }}>
+            <div style={{ fontSize: '9pt', fontWeight: 800, color: '#222222', marginTop: '5px' }}>
               📞 +91 95268 86600
             </div>
-            <div style={{ fontSize: '7pt', color: '#A7F3D0', fontWeight: 600, letterSpacing: '0.8px', marginTop: '2px' }}>
+            <div style={{ fontSize: '7pt', color: '#666666', fontWeight: 600, letterSpacing: '0.8px', marginTop: '2px' }}>
               SAFE • COMFORTABLE • ON TIME
             </div>
           </div>
@@ -92,13 +93,13 @@ const TripVoucherPrint = ({ voucher = {} }) => {
             <th style={{ width: '33.34%' }}>Vehicle Number</th>
           </tr>
           <tr>
-            <td style={{ fontSize: '11pt', fontWeight: 800, color: '#003D2F', fontFamily: 'Arial, Helvetica, sans-serif' }}>
+            <td style={{ fontSize: '11pt', fontWeight: 800, color: '#222222', fontFamily: 'Arial, Helvetica, sans-serif' }}>
               {voucherNumber}
             </td>
-            <td style={{ fontSize: '10pt', fontWeight: 600 }}>
+            <td style={{ fontSize: '10pt', fontWeight: 600, color: '#222222' }}>
               {tripDate}
             </td>
-            <td style={{ fontSize: '10pt', fontWeight: 800, color: '#003D2F', textTransform: 'uppercase' }}>
+            <td style={{ fontSize: '10pt', fontWeight: 800, color: '#222222', textTransform: 'uppercase' }}>
               {vehicleNumber}
             </td>
           </tr>
@@ -116,25 +117,25 @@ const TripVoucherPrint = ({ voucher = {} }) => {
           </tr>
           <tr>
             <td style={{ verticalAlign: 'top', height: '62px' }}>
-              <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#003D2F' }}>
+              <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#222222' }}>
                 {customerName}
               </div>
-              <div style={{ fontSize: '8.5pt', color: '#4B5563', marginTop: '2px' }}>
+              <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
                 <strong>Contact:</strong> {customerPhone}
               </div>
-              <div style={{ fontSize: '8pt', color: '#6B7280', marginTop: '2px', lineHeight: 1.25 }}>
+              <div style={{ fontSize: '8pt', color: '#666666', marginTop: '2px', lineHeight: 1.25 }}>
                 <strong>Address:</strong> {customerAddress}
               </div>
             </td>
             <td style={{ verticalAlign: 'top', height: '62px' }}>
-              <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#003D2F' }}>
+              <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#222222' }}>
                 {driverName}
               </div>
-              <div style={{ fontSize: '8.5pt', color: '#4B5563', marginTop: '2px' }}>
+              <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
                 <strong>Mobile:</strong> {driverPhone}
               </div>
-              <div style={{ fontSize: '7.5pt', color: '#059669', fontWeight: 600, marginTop: '4px' }}>
-                ✓ Verified Authorized Destin Mobility Pilot
+              <div style={{ fontSize: '7.5pt', color: '#222222', fontWeight: 700, marginTop: '4px' }}>
+                ✓ Authorized Corporate Chauffeur
               </div>
             </td>
           </tr>
@@ -152,10 +153,10 @@ const TripVoucherPrint = ({ voucher = {} }) => {
           </tr>
           <tr>
             <td colSpan="3">
-              <div style={{ fontSize: '8.5pt', color: '#374151' }}>
+              <div style={{ fontSize: '8.5pt', color: '#222222' }}>
                 <strong>From:</strong> {startingLocation}
               </div>
-              <div style={{ fontSize: '8.5pt', color: '#374151', marginTop: '2px' }}>
+              <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
                 <strong>To:</strong> {destination}
               </div>
             </td>
@@ -163,7 +164,7 @@ const TripVoucherPrint = ({ voucher = {} }) => {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '8.5pt' }}>
                 <span><strong>Start:</strong> {fromTime}</span>
                 <span><strong>End:</strong> {toTime}</span>
-                <span><strong>Total:</strong> <strong style={{ color: '#003D2F' }}>{totalHours}</strong></span>
+                <span><strong>Total:</strong> <strong style={{ color: '#222222' }}>{totalHours}</strong></span>
               </div>
             </td>
           </tr>
@@ -178,10 +179,10 @@ const TripVoucherPrint = ({ voucher = {} }) => {
           <tr style={{ textAlign: 'center' }}>
             <td style={{ fontWeight: 600 }}>{startingKM}</td>
             <td style={{ fontWeight: 600 }}>{closingKM}</td>
-            <td style={{ fontWeight: 800, color: '#003D2F', backgroundColor: '#F0FDF4' }}>{totalKM}</td>
+            <td style={{ fontWeight: 800, color: '#222222', backgroundColor: '#F8F9FA' }}>{totalKM}</td>
             <td>{fromTime}</td>
             <td>{toTime}</td>
-            <td style={{ fontWeight: 700, color: '#003D2F' }}>{totalHours}</td>
+            <td style={{ fontWeight: 700, color: '#222222' }}>{totalHours}</td>
           </tr>
         </tbody>
       </table>
@@ -200,21 +201,21 @@ const TripVoucherPrint = ({ voucher = {} }) => {
         <tbody>
           <tr>
             <td>Taxi Hire Charges (Base / Distance / Time)</td>
-            <td style={{ textAlign: 'right', color: '#6B7280', fontSize: '8.5pt' }}>Tariff</td>
+            <td style={{ textAlign: 'right', color: '#666666', fontSize: '8.5pt' }}>Tariff</td>
             <td style={{ textAlign: 'right', fontWeight: 600, fontFamily: 'Arial, Helvetica, sans-serif' }}>
               {formatCurrency(taxiCharges)}
             </td>
           </tr>
           <tr>
             <td>Toll Gates & Parking Charges</td>
-            <td style={{ textAlign: 'right', color: '#6B7280', fontSize: '8.5pt' }}>Actuals</td>
+            <td style={{ textAlign: 'right', color: '#666666', fontSize: '8.5pt' }}>Actuals</td>
             <td style={{ textAlign: 'right', fontWeight: 600, fontFamily: 'Arial, Helvetica, sans-serif' }}>
               {formatCurrency(tollParking)}
             </td>
           </tr>
           <tr>
             <td>Night Bata / Driver Allowance</td>
-            <td style={{ textAlign: 'right', color: '#6B7280', fontSize: '8.5pt' }}>Allowance</td>
+            <td style={{ textAlign: 'right', color: '#666666', fontSize: '8.5pt' }}>Allowance</td>
             <td style={{ textAlign: 'right', fontWeight: 600, fontFamily: 'Arial, Helvetica, sans-serif' }}>
               {formatCurrency(nightBata)}
             </td>
@@ -222,27 +223,27 @@ const TripVoucherPrint = ({ voucher = {} }) => {
         </tbody>
       </table>
 
-      {/* Financial Summary Highlight Box */}
-      <div style={{ backgroundColor: '#003D2F', color: '#ffffff', padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '2px solid #D8EB29', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+      {/* Financial Summary Box */}
+      <div style={{ backgroundColor: '#F8F9FA', color: '#222222', padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid #E5E5E5', borderTop: 'none', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
         <div>
-          <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#A7F3D0' }}>
+          <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#666666' }}>
             Total Charges
           </div>
-          <div style={{ fontSize: '13pt', fontWeight: 900, fontFamily: 'Arial, Helvetica, sans-serif', color: '#ffffff', marginTop: '1px' }}>
+          <div style={{ fontSize: '13pt', fontWeight: 900, fontFamily: 'Arial, Helvetica, sans-serif', color: '#222222', marginTop: '1px' }}>
             {formatCurrency(totalAmount)}
           </div>
         </div>
 
-        <div style={{ borderLeft: '1px solid rgba(255,255,255,0.2)', paddingLeft: '20px' }}>
-          <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#A7F3D0' }}>
+        <div style={{ borderLeft: '1px solid #E5E5E5', paddingLeft: '20px' }}>
+          <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#666666' }}>
             Advance Paid
           </div>
-          <div style={{ fontSize: '11pt', fontWeight: 800, fontFamily: 'Arial, Helvetica, sans-serif', color: '#E0E7FF', marginTop: '1px' }}>
+          <div style={{ fontSize: '11pt', fontWeight: 800, fontFamily: 'Arial, Helvetica, sans-serif', color: '#222222', marginTop: '1px' }}>
             {formatCurrency(advance)}
           </div>
         </div>
 
-        <div style={{ backgroundColor: '#D8EB29', color: '#003D2F', padding: '6px 14px', borderRadius: '6px', textAlign: 'right', minWidth: '160px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+        <div style={{ backgroundColor: '#ffffff', color: '#222222', border: '2px solid #222222', padding: '6px 14px', borderRadius: '6px', textAlign: 'right', minWidth: '160px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
           <div style={{ fontSize: '7pt', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
             Net Balance Due
           </div>
@@ -270,11 +271,11 @@ const TripVoucherPrint = ({ voucher = {} }) => {
                   style={{ maxHeight: '52px', maxWidth: '180px', display: 'block', margin: '0 auto' }}
                 />
               ) : (
-                <div style={{ color: '#9CA3AF', fontSize: '8pt', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px dashed #9CA3AF', margin: '0 30px' }}>
+                <div style={{ color: '#CCCCCC', fontSize: '8pt', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px dashed #CCCCCC', margin: '0 30px' }}>
                   (Physical Sign Above)
                 </div>
               )}
-              <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#003D2F', textTransform: 'uppercase', marginTop: '4px' }}>
+              <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#222222', textTransform: 'uppercase', marginTop: '4px' }}>
                 Customer Signature
               </div>
             </td>
@@ -286,11 +287,11 @@ const TripVoucherPrint = ({ voucher = {} }) => {
                   style={{ maxHeight: '52px', maxWidth: '180px', display: 'block', margin: '0 auto' }}
                 />
               ) : (
-                <div style={{ color: '#9CA3AF', fontSize: '8pt', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px dashed #9CA3AF', margin: '0 30px' }}>
+                <div style={{ color: '#CCCCCC', fontSize: '8pt', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px dashed #CCCCCC', margin: '0 30px' }}>
                   (Physical Sign Above)
                 </div>
               )}
-              <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#003D2F', textTransform: 'uppercase', marginTop: '4px' }}>
+              <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#222222', textTransform: 'uppercase', marginTop: '4px' }}>
                 Driver Signature
               </div>
             </td>
@@ -301,14 +302,14 @@ const TripVoucherPrint = ({ voucher = {} }) => {
       {/* ============================================================== */}
       {/* 7. LEGAL FOOTER & REGISTERED BUSINESS DETAILS                  */}
       {/* ============================================================== */}
-      <div style={{ backgroundColor: '#00261D', color: '#D1FAE5', padding: '8px 14px', fontSize: '7pt', lineHeight: 1.3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #003D2F', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+      <div style={{ backgroundColor: '#ffffff', color: '#666666', padding: '8px 14px', fontSize: '7pt', lineHeight: 1.3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E5E5E5', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
         <div>
-          <strong>DESTIN CABS</strong> • A Division of <strong>DESTIN PRIVATE LIMITED</strong><br />
+          <strong style={{ color: '#222222' }}>DESTIN CABS</strong> • A Division of <strong style={{ color: '#222222' }}>DESTIN PRIVATE LIMITED</strong><br />
           <span>Registered Office: Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037</span>
         </div>
-        <div style={{ textAlign: 'right', shrink: 0, fontWeight: 700, color: '#D8EB29' }}>
+        <div style={{ textAlign: 'right', shrink: 0, fontWeight: 700, color: '#222222' }}>
           OFFICIAL TRIP RECEIPT<br />
-          <span>Helpline: +91 95268 86600</span>
+          <span style={{ color: '#666666' }}>Helpline: +91 95268 86600</span>
         </div>
       </div>
 
