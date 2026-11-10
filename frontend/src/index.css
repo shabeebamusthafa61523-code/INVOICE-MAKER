@@ -5,8 +5,8 @@
 @layer base {
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #F5F8F5;
-    color: #102B24;
+    background-color: #FFFFFF;
+    color: #222222;
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -14,20 +14,36 @@
   }
 }
 
-/* Custom Scrollbar */
+/* Custom Scrollbar - Minimal Clean Corporate White/Grey */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #E8EFEA;
+  background: #F8F9FA;
 }
 ::-webkit-scrollbar-thumb {
-  background: #004B38;
+  background: #E5E5E5;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #003D2F;
+  background: #CCCCCC;
+}
+
+/* Subtle transitions and form focus ring utilities */
+.input-premium {
+  background-color: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  color: #222222;
+  transition: all 0.15s ease-in-out;
+}
+.input-premium:hover {
+  border-color: #999999;
+}
+.input-premium:focus {
+  outline: none;
+  border-color: #222222;
+  box-shadow: 0 0 0 1px #222222;
 }
 
 /* Print Styles for Official A4 Portrait Trip Voucher */
@@ -39,7 +55,7 @@
 
   body {
     background: #ffffff !important;
-    color: #102B24 !important;
+    color: #222222 !important;
     padding: 0 !important;
     margin: 0 !important;
     -webkit-print-color-adjust: exact !important;
@@ -58,7 +74,7 @@
     box-shadow: none !important;
     max-width: 100% !important;
     width: 100% !important;
-    border: 1.5px solid #003D2F !important;
+    border: 1px solid #E5E5E5 !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -68,7 +84,7 @@
     background: transparent !important;
     box-shadow: none !important;
     padding: 0 !important;
-    color: #102B24 !important;
+    color: #222222 !important;
   }
 
   .print-exact {

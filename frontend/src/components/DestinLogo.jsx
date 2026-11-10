@@ -2,10 +2,10 @@ import React from 'react';
 
 /**
  * Authentic Official DESTIN.CABS Vector Logo
- * Extracted directly from official DESTIN CABS LOGO.pdf
+ * Retains the original official brand colours: Deep Forest Green (#003D2F) & Radiant Lime (#D8EB29).
  */
 const DestinLogo = ({ variant = 'dark', className = 'h-8 w-auto', showCompany = false }) => {
-  // Brand Colors
+  // Original Brand Colors: Light background gets Dark Green #003D2F; Dark/Accent background gets Radiant Lime #D8EB29
   const fill = variant === 'light' ? '#003D2F' : '#D8EB29';
 
   if (variant === 'square') {
@@ -16,10 +16,10 @@ const DestinLogo = ({ variant = 'dark', className = 'h-8 w-auto', showCompany = 
           width="100%"
           height="100%"
           preserveAspectRatio="xMidYMid meet"
-          className={`${className} rounded-xl shadow-md`}
+          className={`${className} rounded-lg shadow-sm`}
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Deep Forest Green Background from Official Asset */}
+          {/* Original Deep Forest Green Background #003D2F from Official Asset */}
           <rect width="566.929" height="566.929" fill="#003D2F" rx="40" />
           
           {/* Official Destin.cabs Glyphs in Radiant Lime #D8EB29 */}
@@ -54,7 +54,7 @@ const DestinLogo = ({ variant = 'dark', className = 'h-8 w-auto', showCompany = 
         </svg>
 
         {showCompany && (
-          <span className="text-[10px] font-bold tracking-widest text-emerald-300 uppercase mt-1">
+          <span className="text-[10px] font-bold tracking-widest text-[#666666] uppercase mt-1">
             DESTIN PRIVATE LIMITED
           </span>
         )}
@@ -104,11 +104,7 @@ const DestinLogo = ({ variant = 'dark', className = 'h-8 w-auto', showCompany = 
         </g>
       </svg>
       {showCompany && (
-        <span
-          className={`text-[9px] font-bold tracking-widest uppercase mt-0.5 ${
-            variant === 'light' ? 'text-emerald-950/70' : 'text-emerald-300'
-          }`}
-        >
+        <span className="text-[9px] font-bold tracking-widest uppercase mt-0.5 text-[#666666]">
           DESTIN PRIVATE LIMITED
         </span>
       )}

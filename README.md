@@ -11,7 +11,19 @@ A premium, production-ready Trip Voucher Management Web Application purpose-buil
 - **Registered Office:** Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037
 - **Helpline / Contact:** +91 95268 86600
 - **Service Pillars:** SAFE • COMFORTABLE • ON TIME
-- **Brand Palette:** Deep Forest Green (`#003D2F`), Premium Dark Green (`#004B38`), Radiant Lime (`#D8EB29`), Soft Background (`#F5F8F5`), Dark Green Text (`#102B24`), Border (`#DCE7E0`).
+- **Design System — Pure White Corporate Theme:**
+  - **Main Background:** `#FFFFFF`
+  - **Card Background:** `#FFFFFF`
+  - **Secondary Background:** `#F8F9FA`
+  - **Primary Text:** `#222222`
+  - **Secondary Text:** `#666666`
+  - **Borders:** `#E5E5E5`
+  - **Input Background:** `#FFFFFF`
+  - **Button Background:** `#FFFFFF`
+  - **Button Text:** `#222222`
+  - **Hover Background:** `#F5F5F5`
+  - **Divider:** `#EEEEEE`
+  - **Logo Preservation:** The official DESTIN CABS vector logo is strictly preserved in its original Deep Forest Green (`#003D2F`) and Radiant Lime (`#D8EB29`) brand colors as the sole colored emblem.
 
 ---
 
@@ -40,7 +52,7 @@ destin-cabs/
 │   │   ├── models/           # Mongoose Voucher Schema
 │   │   ├── routes/           # REST API routes (/api/vouchers)
 │   │   └── utils/            # Server calculations (KM, hours, billing)
-│   ├── tests/                # Automated test suites (58 total tests)
+│   ├── tests/                # Automated test suites
 │   ├── .env.example          # Backend environment template
 │   ├── package.json          # Node dependencies (engines: >=18.0.0)
 │   └── server.js             # Root backend entry point (listens on 0.0.0.0)
@@ -98,89 +110,31 @@ Target Architecture:
 ### STEP 2: Deploy Backend on Render
 
 1. Log in to your [Render Dashboard](https://dashboard.render.com/).
-2. Click **New + → Web Service**.
-3. Connect your GitHub repository (`https://github.com/AHAMMEDNAJADKK/DESTIN-CARS.git`).
-4. Configure the Web Service settings:
-   - **Name:** `destin-cabs-api` (or your preferred name)
-   - **Region:** Singapore / Frankfurt / Oregon (closest to users)
-   - **Branch:** `main`
-   - **Root Directory:** `backend` *(CRITICAL)*
-   - **Runtime:** `Node`
+2. Click **New +** → **Web Service**.
+3. Connect your GitHub repository.
+4. Configure service:
+   - **Root Directory:** `backend`
+   - **Environment:** `Node`
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
-   - **Plan Type:** `Free` (or higher)
-5. Scroll down to **Environment Variables** and add:
-   | Key | Value | Description |
-   | :--- | :--- | :--- |
-   | `NODE_ENV` | `production` | Enables production optimizations |
-   | `MONGODB_URI` | `mongodb+srv://<user>:<pwd>@cluster...` | Your MongoDB Atlas connection string |
-   | `FRONTEND_URL` | `https://your-app.vercel.app` | *Leave placeholder or add your Vercel URL* |
-6. Click **Create Web Service**.
-7. Once deployed, verify by opening in your browser:
-   - Base endpoint: `https://destin-cabs-api.onrender.com/`
-   - Health check: `https://destin-cabs-api.onrender.com/api/health`
-   - Expected status: `{"application":"...","status":"healthy","database":{"connected":true}}`
-8. Copy your Render backend URL (e.g., `https://destin-cabs-api.onrender.com`).
+5. Under **Environment Variables**, add:
+   - `PORT`: `5000`
+   - `NODE_ENV`: `production`
+   - `MONGODB_URI`: (Your Atlas connection string)
+   - `CORS_ORIGIN`: (Your Vercel frontend URL or `*` for initial setup)
+6. Click **Deploy Web Service**.
+7. Note down your Render backend URL (e.g. `https://destin-cabs-backend.onrender.com`).
 
 ---
 
 ### STEP 3: Deploy Frontend on Vercel
 
-1. Log in to [Vercel](https://vercel.com/).
-2. Click **Add New… → Project**.
+1. Log in to your [Vercel Dashboard](https://vercel.com/).
+2. Click **Add New...** → **Project**.
 3. Import your GitHub repository.
-4. Configure the Project settings:
+4. Configure project:
    - **Framework Preset:** `Vite`
-   - **Root Directory:** Click Edit → select `frontend` *(CRITICAL)*
-   - **Build Command:** `npm run build` (default)
-   - **Output Directory:** `dist` (default)
-   - **Install Command:** `npm install` (default)
-5. Expand **Environment Variables** and add:
-   | Key | Value |
-   | :--- | :--- |
-   | `VITE_API_URL` | `https://destin-cabs-api.onrender.com/api` |
-   *(Note: Ensure it ends with `/api` without trailing slash)*
+   - **Root Directory:** Click Edit and select `frontend`
+5. Under **Environment Variables**, add:
+   - `VITE_API_URL`: (Your Render backend URL, e.g. `https://destin-cabs-backend.onrender.com/api`)
 6. Click **Deploy**.
-7. Once deployment finishes, copy your live Vercel domain (e.g. `https://destin-cabs.vercel.app`).
-
----
-
-### STEP 4: Link Frontend Domain in Render CORS
-
-1. Go back to your [Render Dashboard](https://dashboard.render.com/) → your Web Service (`destin-cabs-api`).
-2. Navigate to **Environment**.
-3. Update `FRONTEND_URL` to your actual Vercel domain:
-   ```text
-   FRONTEND_URL=https://destin-cabs.vercel.app
-   ```
-4. Click **Save Changes**. Render will automatically redeploy with the updated CORS origin.
-
----
-
-## 🧪 Automated Test Suites
-
-The codebase includes 58 automated tests spanning units, integration, acceptance matrix, and deployment configurations:
-
-```bash
-# 1. Run Unit Tests (14 tests)
-node backend/tests/voucher.test.js
-
-# 2. Run API Integration Tests (10 tests)
-node backend/tests/integration.test.js
-
-# 3. Run Acceptance Matrix Tests (20 tests)
-node backend/tests/all20cases.test.js
-
-# 4. Run Production Deployment Tests (14 tests)
-node backend/tests/deployment.test.js
-
-# 5. Build Frontend for Production
-npm --prefix frontend run build
-```
-
----
-
-## 📄 License & Ownership
-
-Copyright © 2026 **DESTIN PRIVATE LIMITED**. All Rights Reserved.
-Official brand assets extracted from authentic corporate brand identity documents.

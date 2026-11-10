@@ -58,7 +58,7 @@ const SignaturePad = ({ label, value, onChange, disabled = false }) => {
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#003D2F'; // Authentic Deep Forest Green ink
+    ctx.strokeStyle = '#222222'; // Pure Corporate Black ink
     setIsDrawing(true);
   };
 
@@ -100,15 +100,15 @@ const SignaturePad = ({ label, value, onChange, disabled = false }) => {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-1.5">
-        <label className="text-xs font-bold uppercase tracking-wider text-[#003D2F] flex items-center gap-1.5">
-          <PenTool className="w-3.5 h-3.5 text-[#004B38]" />
+        <label className="text-xs font-bold uppercase tracking-wider text-[#222222] flex items-center gap-1.5">
+          <PenTool className="w-3.5 h-3.5 text-[#222222]" />
           {label}
         </label>
         {!isEmpty && !disabled && (
           <button
             type="button"
             onClick={handleClear}
-            className="no-print inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition-colors py-0.5 px-1.5 rounded hover:bg-rose-50"
+            className="no-print inline-flex items-center gap-1 text-[11px] font-semibold text-[#666666] hover:text-[#222222] transition-colors py-0.5 px-2 rounded bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5]"
             title="Clear signature"
           >
             <Eraser className="w-3 h-3" />
@@ -117,12 +117,12 @@ const SignaturePad = ({ label, value, onChange, disabled = false }) => {
         )}
       </div>
 
-      <div className="relative border-2 border-dashed border-[#DCE7E0] rounded-lg bg-[#F5F8F5]/80 overflow-hidden hover:border-[#003D2F]/50 transition-colors touch-none">
+      <div className="relative border-2 border-dashed border-[#E5E5E5] rounded-lg bg-white overflow-hidden hover:border-[#666666] transition-colors touch-none">
         <canvas
           ref={canvasRef}
           width={320}
           height={90}
-          className="w-full h-[90px] cursor-crosshair bg-transparent block"
+          className="w-full h-[90px] cursor-crosshair bg-white block"
           onMouseDown={startDrawing}
           onMouseMove={draw}
           onMouseUp={stopDrawing}
@@ -132,12 +132,12 @@ const SignaturePad = ({ label, value, onChange, disabled = false }) => {
           onTouchEnd={stopDrawing}
         />
         {isEmpty && (
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center text-xs font-medium text-[#718078] italic">
+          <div className="absolute inset-0 pointer-events-none flex items-center justify-center text-xs font-medium text-[#666666] italic">
             Draw {label.toLowerCase()} here
           </div>
         )}
       </div>
-      <p className="text-[10px] text-[#718078] mt-1 text-center font-medium">
+      <p className="text-[10px] text-[#666666] mt-1 text-center font-medium">
         Authorized Corporate Sign-off
       </p>
     </div>

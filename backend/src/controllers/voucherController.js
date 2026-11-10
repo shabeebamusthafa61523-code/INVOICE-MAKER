@@ -10,26 +10,39 @@ const getNextVoucherNumber = async (req, res, next) => {
     const currentYear = new Date().getFullYear();
     const counterId = `voucher_${currentYear}`;
 
-    // Find the latest counter or latest voucher to initialize counter accurately
-    let counter = await Counter.findOne({ id: counterId });
-    if (!counter) {
-      // Check existing vouchers in DB for this year to prevent duplicates if DB was partially seeded
-      const yearPrefix = `DC-${currentYear}-`;
-      const latestVoucher = await Voucher.findOne({
-        voucherNumber: { $regex: `^${yearPrefix}` }
-      }).sort({ voucherNumber: -1 });
+    // Find the latest voucher in DB for this year to prevent duplicates if DB was partially seeded
+    const yearPrefix = `DC-${currentYear}-`;
+    const latestVoucher = await Voucher.findOne({
+      voucherNumber: { $regex: `^${yearPrefix}` }
+    }).sort({ voucherNumber: -1 });
 
-      let initialSeq = 0;
-      if (latestVoucher && latestVoucher.voucherNumber) {
-        const parts = latestVoucher.voucherNumber.split('-');
-        if (parts.length === 3 && !isNaN(Number(parts[2]))) {
-          initialSeq = parseInt(parts[2], 10);
-        }
+    let latestVoucherSeq = 0;
+    if (latestVoucher && latestVoucher.voucherNumber) {
+      const parts = latestVoucher.voucherNumber.split('-');
+      if (parts.length === 3 && !isNaN(Number(parts[2]))) {
+        latestVoucherSeq = parseInt(parts[2], 10);
       }
-      counter = await Counter.create({ id: counterId, seq: initialSeq });
     }
 
-    const nextSeq = counter.seq + 1;
+    // Atomically find or initialize counter
+    let counter = await Counter.findOne({ id: counterId });
+    if (!counter) {
+      counter = await Counter.findOneAndUpdate(
+        { id: counterId },
+        { $setOnInsert: { seq: latestVoucherSeq } },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    }
+
+    // Ensure sequence never lags behind existing voucher numbers
+    const currentSeq = Math.max(counter.seq || 0, latestVoucherSeq);
+    const nextSeq = currentSeq + 1;
+
+    // If counter was lagging behind existing vouchers, update it
+    if (counter.seq < currentSeq) {
+      await Counter.updateOne({ id: counterId }, { $set: { seq: currentSeq } });
+    }
+
     const padded = String(nextSeq).padStart(4, '0');
     const nextVoucherNumber = `DC-${currentYear}-${padded}`;
 
@@ -60,16 +73,23 @@ const createVoucher = async (req, res, next) => {
 
     const voucher = await Voucher.create(req.body);
 
-    // If voucher follows DC-YYYY-XXXX format, advance the counter
+    // If voucher follows DC-YYYY-XXXX format, advance the counter safely
     const currentYear = new Date().getFullYear();
     const parts = voucherNumber.split('-');
     if (parts.length === 3 && parts[0] === 'DC' && !isNaN(Number(parts[2]))) {
       const seq = parseInt(parts[2], 10);
       const counterId = `voucher_${parts[1] || currentYear}`;
+      
+      // Ensure counter document exists
       await Counter.findOneAndUpdate(
-        { id: counterId, seq: { $lt: seq } },
-        { $set: { seq } },
+        { id: counterId },
+        { $setOnInsert: { seq: 0 } },
         { upsert: true }
+      );
+      // Advance seq atomically only if new seq is greater than current
+      await Counter.updateOne(
+        { id: counterId, seq: { $lt: seq } },
+        { $set: { seq } }
       );
     }
 
@@ -92,9 +112,10 @@ const getVouchers = async (req, res, next) => {
 
     const query = {};
 
-    // Search query across Voucher Number, Customer Name, and Vehicle Number
+    // Search query across Voucher Number, Customer Name, and Vehicle Number (regex-escaped for safety)
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
       query.$or = [
         { voucherNumber: regex },
         { customerName: regex },
@@ -104,19 +125,34 @@ const getVouchers = async (req, res, next) => {
       ];
     }
 
-    // Date filtering
+    // Date filtering (defensive parsing against invalid dates)
     if (date) {
       const targetDate = new Date(date);
-      const startOfDay = new Date(targetDate.setHours(0, 0, 0, 0));
-      const endOfDay = new Date(targetDate.setHours(23, 59, 59, 999));
-      query.date = { $gte: startOfDay, $lte: endOfDay };
+      if (!isNaN(targetDate.getTime())) {
+        const startOfDay = new Date(targetDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(targetDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        query.date = { $gte: startOfDay, $lte: endOfDay };
+      }
     } else if (startDate || endDate) {
       query.date = {};
       if (startDate) {
-        query.date.$gte = new Date(new Date(startDate).setHours(0, 0, 0, 0));
+        const sDate = new Date(startDate);
+        if (!isNaN(sDate.getTime())) {
+          sDate.setHours(0, 0, 0, 0);
+          query.date.$gte = sDate;
+        }
       }
       if (endDate) {
-        query.date.$lte = new Date(new Date(endDate).setHours(23, 59, 59, 999));
+        const eDate = new Date(endDate);
+        if (!isNaN(eDate.getTime())) {
+          eDate.setHours(23, 59, 59, 999);
+          query.date.$lte = eDate;
+        }
+      }
+      if (Object.keys(query.date).length === 0) {
+        delete query.date;
       }
     }
 

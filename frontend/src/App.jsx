@@ -380,11 +380,9 @@ function App() {
 
   // Print voucher using the dedicated TripVoucherPrint component
   const handlePrint = (voucherData = null) => {
-    // If voucherData is a React synthetic event (from onClick={handlePrint}) or non-voucher, use formData
     const isVoucherObject = voucherData && typeof voucherData === 'object' && ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
     const targetVoucher = isVoucherObject ? voucherData : formData;
 
-    // Flush state update synchronously so TripVoucherPrint DOM is rendered before print dialog
     flushSync(() => {
       setPrintVoucherData(targetVoucher);
     });
@@ -400,7 +398,6 @@ function App() {
   const handleDownloadPDF = async (voucherData = null) => {
     if (isGeneratingPDF) return;
 
-    // If a specific voucher object is provided (e.g. from Saved Vouchers modal), update formData
     const isVoucherObject = voucherData && typeof voucherData === 'object' && ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
     if (isVoucherObject) {
       flushSync(() => {
@@ -411,7 +408,6 @@ function App() {
       });
     }
 
-    // Use dedicated offscreen preview, or fallback to any mounted voucher preview in DOM
     const targetElement =
       printablePreviewRef.current || document.querySelector('.voucher-container');
 
@@ -454,7 +450,7 @@ function App() {
         <VoucherPreview formData={formData} previewRef={printablePreviewRef} />
       </div>
 
-      <div className="no-print min-h-screen bg-[#F5F8F5] text-[#102B24] flex flex-col font-sans">
+      <div className="no-print min-h-screen bg-white text-[#222222] flex flex-col font-sans">
       
       {/* Top Corporate Header */}
       <Header
@@ -472,9 +468,9 @@ function App() {
 
       {/* Offline / Server Wake-up Notice Banner */}
       {apiConnectionError && (
-        <div className="no-print bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="no-print bg-[#F8F9FA] border-b border-[#E5E5E5] px-4 py-2.5 text-xs text-[#222222] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#222222] shrink-0" />
             <span>
               <strong>Server Connection Notice:</strong> {apiConnectionError}
             </span>
@@ -485,7 +481,7 @@ function App() {
               loadNextVoucherNumber();
               loadSavedVouchers();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-200 hover:bg-amber-300 rounded font-bold text-amber-950 transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5] rounded font-bold text-[#222222] transition-colors shrink-0"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Retry Connection</span>
@@ -514,22 +510,22 @@ function App() {
           </div>
         ) : (
           <div className="max-w-4xl mx-auto my-6 px-3 sm:px-6">
-            <div className="no-print mb-4 flex items-center justify-between bg-white p-3.5 rounded-xl border border-[#DCE7E0] shadow-sm">
-              <span className="text-xs font-semibold text-[#003D2F]">
-                Viewing Live Official Voucher Document: <strong>{formData.voucherNumber}</strong>
+            <div className="no-print mb-4 flex items-center justify-between bg-[#F8F9FA] p-3.5 rounded-xl border border-[#E5E5E5] shadow-sm">
+              <span className="text-xs font-semibold text-[#222222]">
+                Viewing Live Official Voucher Document: <strong className="font-mono text-[#222222]">{formData.voucherNumber}</strong>
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setActiveView('form')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#102B24] transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg bg-white border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-bold text-[#222222] transition-colors"
                 >
                   Back to Form
                 </button>
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-[#DCE7E0] hover:bg-slate-50 text-xs font-semibold text-[#003D2F] transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg bg-white border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-bold text-[#222222] transition-colors"
                 >
                   Print
                 </button>
@@ -537,12 +533,12 @@ function App() {
                   type="button"
                   onClick={handleDownloadPDF}
                   disabled={isGeneratingPDF}
-                  className="px-3 py-1.5 rounded-lg bg-[#D8EB29] hover:bg-[#C6D922] text-xs font-black text-[#003D2F] transition-colors flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-lg bg-white border-2 border-[#222222] hover:bg-[#F5F5F5] text-xs font-black text-[#222222] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                 >
                   {isGeneratingPDF ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#003D2F]" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#222222]" />
                   ) : (
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5 text-[#222222]" />
                   )}
                   <span>{isGeneratingPDF ? 'Generating...' : 'Download PDF'}</span>
                 </button>
@@ -555,23 +551,23 @@ function App() {
       </main>
 
       {/* Minimal Professional Page Footer */}
-      <footer className="no-print bg-white border-t border-[#DCE7E0] py-6 px-4 mt-auto">
+      <footer className="no-print bg-white border-t border-[#E5E5E5] py-6 px-4 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-3">
-            <DestinLogo variant="light" className="h-5 w-auto" />
+            <DestinLogo variant="square" className="h-6 w-auto" />
             <div className="text-xs">
-              <span className="font-bold text-[#003D2F]">DESTIN CABS</span>
-              <span className="text-[#718078] mx-1.5">•</span>
-              <span className="font-semibold text-[#102B24]">DESTIN PRIVATE LIMITED</span>
+              <span className="font-bold text-[#222222]">DESTIN CABS</span>
+              <span className="text-[#E5E5E5] mx-1.5">•</span>
+              <span className="font-semibold text-[#666666]">DESTIN PRIVATE LIMITED</span>
             </div>
           </div>
 
-          <p className="text-[11px] text-[#718078] max-w-xl leading-relaxed">
+          <p className="text-[11px] text-[#666666] max-w-xl leading-relaxed">
             Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037
           </p>
 
-          <div className="text-[11px] text-[#718078] font-medium shrink-0">
-            Helpline: <a href="tel:+919526886600" className="text-[#003D2F] font-bold hover:underline">+91 95268 86600</a>
+          <div className="text-[11px] text-[#666666] font-medium shrink-0">
+            Helpline: <a href="tel:+919526886600" className="text-[#222222] font-bold hover:underline">+91 95268 86600</a>
           </div>
         </div>
       </footer>
