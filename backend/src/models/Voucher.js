@@ -21,6 +21,11 @@ const voucherSchema = new mongoose.Schema(
       trim: true,
       uppercase: true
     },
+    vehicleModel: {
+      type: String,
+      trim: true,
+      default: 'Corporate Cab'
+    },
     driverName: {
       type: String,
       required: [true, 'Driver name is required'],
@@ -30,6 +35,13 @@ const voucherSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Driver phone is required'],
       trim: true
+    },
+    driverContact: {
+      type: String,
+      trim: true
+    },
+    driver: {
+      type: mongoose.Schema.Types.Mixed
     },
     customerName: {
       type: String,
@@ -46,6 +58,11 @@ const voucherSchema = new mongoose.Schema(
       required: [true, 'Customer phone is required'],
       trim: true
     },
+    passengerDetails: {
+      type: String,
+      trim: true,
+      default: ''
+    },
     startingLocation: {
       type: String,
       required: [true, 'Starting location is required'],
@@ -55,6 +72,27 @@ const voucherSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Destination is required'],
       trim: true
+    },
+    pickupLocation: {
+      type: String,
+      trim: true
+    },
+    dropLocation: {
+      type: String,
+      trim: true
+    },
+    tripType: {
+      type: String,
+      trim: true,
+      default: 'One Way'
+    },
+    intermediateStops: {
+      type: [String],
+      default: []
+    },
+    route: {
+      type: mongoose.Schema.Types.Mixed,
+      default: ''
     },
     startingKM: {
       type: Number,

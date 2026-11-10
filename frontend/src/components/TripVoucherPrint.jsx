@@ -1,6 +1,7 @@
 import React from 'react';
 import DestinLogo from './DestinLogo';
-import { formatCurrency, formatDateDisplay } from '../utils/formatters';
+import { formatCurrency } from '../utils/formatters';
+import { extractDriverDetails, extractTripDetails } from '../utils/voucherAdapter';
 import './TripVoucherPrint.css';
 
 /**
@@ -12,23 +13,14 @@ import './TripVoucherPrint.css';
  * @param {Object} props.voucher - The voucher data object to print
  */
 const TripVoucherPrint = ({ voucher = {} }) => {
-  // Safe default accessors
+  const driver = extractDriverDetails(voucher);
+  const trip = extractTripDetails(voucher);
+
   const voucherNumber = voucher.voucherNumber || '—';
-  const tripDate = formatDateDisplay(voucher.date) || '—';
-  const vehicleNumber = voucher.vehicleNumber || '—';
-  const driverName = voucher.driverName || '—';
-  const driverPhone = voucher.driverPhone || '—';
-  const customerName = voucher.customerName || '—';
-  const customerPhone = voucher.customerPhone || '—';
-  const customerAddress = voucher.customerAddress || '—';
-  const startingLocation = voucher.startingLocation || '—';
-  const destination = voucher.destination || '—';
-  const startingKM = voucher.startingKM !== undefined && voucher.startingKM !== '' ? voucher.startingKM : '—';
-  const closingKM = voucher.closingKM !== undefined && voucher.closingKM !== '' ? voucher.closingKM : '—';
-  const totalKM = voucher.totalKM !== undefined && voucher.totalKM !== '' ? `${voucher.totalKM} km` : '—';
-  const fromTime = voucher.fromTime || '—';
-  const toTime = voucher.toTime || '—';
-  const totalHours = voucher.totalHours || '—';
+  const journeyDate = trip.journeyDate || '—';
+  const vehicleNumber = trip.vehicleNumber || '—';
+  const vehicleDetails = trip.vehicleDetails || 'Corporate Cab';
+
   const taxiCharges = Number(voucher.taxiCharges) || 0;
   const tollParking = Number(voucher.tollParking) || 0;
   const nightBata = Number(voucher.nightBata) || 0;
@@ -36,8 +28,18 @@ const TripVoucherPrint = ({ voucher = {} }) => {
   const advance = Number(voucher.advance) || 0;
   const balance = voucher.balance !== undefined ? Number(voucher.balance) : (totalAmount - advance);
 
-  const hasGuestSig = Boolean(voucher && voucher.guestSignature && typeof voucher.guestSignature === 'string' && voucher.guestSignature.length > 20);
-  const hasDriverSig = Boolean(voucher && voucher.driverSignature && typeof voucher.driverSignature === 'string' && voucher.driverSignature.length > 20);
+  const hasGuestSig = Boolean(
+    voucher &&
+    voucher.guestSignature &&
+    typeof voucher.guestSignature === 'string' &&
+    voucher.guestSignature.length > 20
+  );
+  const hasDriverSig = Boolean(
+    voucher &&
+    voucher.driverSignature &&
+    typeof voucher.driverSignature === 'string' &&
+    voucher.driverSignature.length > 20
+  );
 
   return (
     <div className="tv-print-doc">
@@ -83,24 +85,24 @@ const TripVoucherPrint = ({ voucher = {} }) => {
       </div>
 
       {/* ============================================================== */}
-      {/* 2. METADATA STRIP: Voucher No, Trip Date, Vehicle Number       */}
+      {/* 2. METADATA STRIP: Voucher No, Journey Date, Vehicle Details   */}
       {/* ============================================================== */}
       <table className="tv-print-table" style={{ borderTop: 'none' }}>
         <tbody>
           <tr>
             <th style={{ width: '33.33%' }}>Voucher Number</th>
-            <th style={{ width: '33.33%' }}>Trip Date</th>
-            <th style={{ width: '33.34%' }}>Vehicle Number</th>
+            <th style={{ width: '33.33%' }}>Journey Date</th>
+            <th style={{ width: '33.34%' }}>Vehicle Details</th>
           </tr>
           <tr>
             <td style={{ fontSize: '11pt', fontWeight: 800, color: '#222222', fontFamily: 'Arial, Helvetica, sans-serif' }}>
               {voucherNumber}
             </td>
             <td style={{ fontSize: '10pt', fontWeight: 600, color: '#222222' }}>
-              {tripDate}
+              {journeyDate}
             </td>
             <td style={{ fontSize: '10pt', fontWeight: 800, color: '#222222', textTransform: 'uppercase' }}>
-              {vehicleNumber}
+              {vehicleNumber} {vehicleDetails !== 'Corporate Cab' && <span style={{ fontSize: '8pt', fontWeight: 500, color: '#666666' }}>({vehicleDetails})</span>}
             </td>
           </tr>
         </tbody>
@@ -112,27 +114,29 @@ const TripVoucherPrint = ({ voucher = {} }) => {
       <table className="tv-print-table" style={{ borderTop: 'none' }}>
         <tbody>
           <tr>
-            <th style={{ width: '50%' }}>Guest / Customer Details</th>
+            <th style={{ width: '50%' }}>Guest / Passenger Details</th>
             <th style={{ width: '50%' }}>Driver Information</th>
           </tr>
           <tr>
-            <td style={{ verticalAlign: 'top', height: '62px' }}>
+            <td style={{ verticalAlign: 'top', height: '64px', wordBreak: 'break-word' }}>
               <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#222222' }}>
-                {customerName}
+                {trip.passengerName}
               </div>
               <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
-                <strong>Contact:</strong> {customerPhone}
+                <strong>Contact:</strong> {trip.passengerPhone}
               </div>
-              <div style={{ fontSize: '8pt', color: '#666666', marginTop: '2px', lineHeight: 1.25 }}>
-                <strong>Address:</strong> {customerAddress}
-              </div>
+              {trip.passengerAddress && (
+                <div style={{ fontSize: '8pt', color: '#666666', marginTop: '2px', lineHeight: 1.25 }}>
+                  <strong>Address:</strong> {trip.passengerAddress}
+                </div>
+              )}
             </td>
-            <td style={{ verticalAlign: 'top', height: '62px' }}>
+            <td style={{ verticalAlign: 'top', height: '64px', wordBreak: 'break-word' }}>
               <div style={{ fontSize: '9.5pt', fontWeight: 800, color: '#222222' }}>
-                {driverName}
+                {driver.name || '—'}
               </div>
               <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
-                <strong>Mobile:</strong> {driverPhone}
+                <strong>Mobile / Contact:</strong> {driver.phone || 'Not provided'}
               </div>
               <div style={{ fontSize: '7.5pt', color: '#222222', fontWeight: 700, marginTop: '4px' }}>
                 ✓ Authorized Corporate Chauffeur
@@ -143,28 +147,40 @@ const TripVoucherPrint = ({ voucher = {} }) => {
       </table>
 
       {/* ============================================================== */}
-      {/* 4. TRIP ROUTE, KILOMETER LOG & TIME DURATION                  */}
+      {/* 4. TRIP DETAILS, ROUTE & TIME DURATION LOG                     */}
       {/* ============================================================== */}
       <table className="tv-print-table" style={{ borderTop: 'none' }}>
         <tbody>
           <tr>
-            <th colSpan="3" style={{ width: '50%' }}>Journey Route</th>
-            <th colSpan="3" style={{ width: '50%' }}>Time & Duration Log</th>
+            <th colSpan="3" style={{ width: '50%' }}>
+              Journey Route ({trip.tripType})
+            </th>
+            <th colSpan="3" style={{ width: '50%' }}>
+              Time & Duration Log
+            </th>
           </tr>
           <tr>
-            <td colSpan="3">
-              <div style={{ fontSize: '8.5pt', color: '#222222' }}>
-                <strong>From:</strong> {startingLocation}
+            <td colSpan="3" style={{ verticalAlign: 'top', wordBreak: 'break-word' }}>
+              <div style={{ fontSize: '8.5pt', color: '#222222', lineHeight: 1.35 }}>
+                <strong>Pickup / From:</strong> {trip.pickupLocation}
               </div>
-              <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px' }}>
-                <strong>To:</strong> {destination}
+              {trip.intermediateStops && trip.intermediateStops.length > 0 && (
+                <div style={{ fontSize: '8pt', color: '#666666', marginTop: '2px', lineHeight: 1.25 }}>
+                  <strong>Via Stops:</strong> {trip.intermediateStops.join(', ')}
+                </div>
+              )}
+              <div style={{ fontSize: '8.5pt', color: '#222222', marginTop: '2px', lineHeight: 1.35 }}>
+                <strong>Drop / To:</strong> {trip.dropLocation}
               </div>
             </td>
-            <td colSpan="3">
+            <td colSpan="3" style={{ verticalAlign: 'top' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '8.5pt' }}>
-                <span><strong>Start:</strong> {fromTime}</span>
-                <span><strong>End:</strong> {toTime}</span>
-                <span><strong>Total:</strong> <strong style={{ color: '#222222' }}>{totalHours}</strong></span>
+                <span><strong>Start:</strong> {trip.pickupTime}</span>
+                <span><strong>End:</strong> {trip.dropTime}</span>
+                <span><strong>Duration:</strong> <strong style={{ color: '#222222' }}>{trip.duration}</strong></span>
+              </div>
+              <div style={{ fontSize: '7.5pt', color: '#666666', marginTop: '6px' }}>
+                Trip Type: <strong>{trip.tripType}</strong> • Vehicle: <strong>{vehicleNumber}</strong>
               </div>
             </td>
           </tr>
@@ -177,12 +193,12 @@ const TripVoucherPrint = ({ voucher = {} }) => {
             <th style={{ width: '16.68%' }}>Trip Duration</th>
           </tr>
           <tr style={{ textAlign: 'center' }}>
-            <td style={{ fontWeight: 600 }}>{startingKM}</td>
-            <td style={{ fontWeight: 600 }}>{closingKM}</td>
-            <td style={{ fontWeight: 800, color: '#222222', backgroundColor: '#F8F9FA' }}>{totalKM}</td>
-            <td>{fromTime}</td>
-            <td>{toTime}</td>
-            <td style={{ fontWeight: 700, color: '#222222' }}>{totalHours}</td>
+            <td style={{ fontWeight: 600 }}>{trip.startingKM}</td>
+            <td style={{ fontWeight: 600 }}>{trip.closingKM}</td>
+            <td style={{ fontWeight: 800, color: '#222222', backgroundColor: '#F8F9FA' }}>{trip.totalKM}</td>
+            <td>{trip.pickupTime}</td>
+            <td>{trip.dropTime}</td>
+            <td style={{ fontWeight: 700, color: '#222222' }}>{trip.duration}</td>
           </tr>
         </tbody>
       </table>
@@ -298,20 +314,6 @@ const TripVoucherPrint = ({ voucher = {} }) => {
           </tr>
         </tbody>
       </table>
-
-      {/* ============================================================== */}
-      {/* 7. LEGAL FOOTER & REGISTERED BUSINESS DETAILS                  */}
-      {/* ============================================================== */}
-      <div style={{ backgroundColor: '#ffffff', color: '#666666', padding: '8px 14px', fontSize: '7pt', lineHeight: 1.3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E5E5E5', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
-        <div>
-          <strong style={{ color: '#222222' }}>DESTIN CABS</strong> • A Division of <strong style={{ color: '#222222' }}>DESTIN PRIVATE LIMITED</strong><br />
-          <span>Registered Office: Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037</span>
-        </div>
-        <div style={{ textAlign: 'right', shrink: 0, fontWeight: 700, color: '#222222' }}>
-          OFFICIAL TRIP RECEIPT<br />
-          <span style={{ color: '#666666' }}>Helpline: +91 95268 86600</span>
-        </div>
-      </div>
 
     </div>
   );

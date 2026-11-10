@@ -121,7 +121,12 @@ const getVouchers = async (req, res, next) => {
         { customerName: regex },
         { vehicleNumber: regex },
         { driverName: regex },
-        { customerPhone: regex }
+        { driverPhone: regex },
+        { customerPhone: regex },
+        { startingLocation: regex },
+        { destination: regex },
+        { pickupLocation: regex },
+        { dropLocation: regex }
       ];
     }
 

@@ -102,6 +102,8 @@
     border: 1px solid #E5E5E5 !important;
     padding: 6px 10px !important;
     text-align: left !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
   }
 
   .tv-print-table th {

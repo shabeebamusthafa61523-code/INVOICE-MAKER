@@ -10,6 +10,7 @@ import {
   createVoucher,
   updateVoucher,
   getVouchers,
+  getVoucherById,
   deleteVoucher
 } from './services/api';
 import {
@@ -21,6 +22,11 @@ import {
 } from './utils/calculations';
 import { formatDateInput } from './utils/formatters';
 import { generateVoucherPDF, printVoucher } from './utils/pdfGenerator';
+import {
+  normalizeVoucherForForm,
+  extractDriverDetails,
+  extractTripDetails
+} from './utils/voucherAdapter';
 import DestinLogo from './components/DestinLogo';
 import { Loader2, Download, AlertCircle, RefreshCw } from 'lucide-react';
 import TripVoucherPrint from './components/TripVoucherPrint';
@@ -71,9 +77,10 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('');
 
+  // Ref for the voucher preview component
   const printablePreviewRef = useRef(null);
 
-  // Show notification toast
+  // Toast notification helper
   const notify = (type, title, message) => {
     setNotification({ type, title, message });
     setTimeout(() => {
@@ -111,7 +118,7 @@ function App() {
       const res = await getVouchers({ search, date });
       setSavedVouchers(res.data || []);
     } catch (err) {
-      console.error(err);
+      console.error('[Destin Cabs Error] Error loading saved vouchers:', err);
     } finally {
       setIsLoadingSaved(false);
     }
@@ -162,34 +169,34 @@ function App() {
 
       // Time duration calculation
       if (field === 'fromTime' || field === 'toTime') {
-        const from = field === 'fromTime' ? value : updated.fromTime;
-        const to = field === 'toTime' ? value : updated.toTime;
-        if (from && to) {
-          const duration = calculateDuration(from, to);
-          updated.totalHours = duration.formatted || '0 hr';
+        const fTime = field === 'fromTime' ? value : updated.fromTime;
+        const tTime = field === 'toTime' ? value : updated.toTime;
+        if (fTime && tTime) {
+          const dur = calculateDuration(fTime, tTime);
+          updated.totalHours = dur.formatted;
         }
       }
 
-      // Taxi charges calculation
+      // Financial calculations: Total = Taxi + Toll + NightBata
       if (field === 'taxiCharges' || field === 'tollParking' || field === 'nightBata') {
         const taxi = field === 'taxiCharges' ? value : updated.taxiCharges;
         const toll = field === 'tollParking' ? value : updated.tollParking;
-        const bata = field === 'nightBata' ? value : updated.nightBata;
-        const total = calculateTotalAmount(taxi, toll, bata);
+        const night = field === 'nightBata' ? value : updated.nightBata;
+        const total = calculateTotalAmount(taxi || 0, toll || 0, night || 0);
         updated.totalAmount = total;
         updated.balance = calculateBalance(total, updated.advance || 0);
       }
 
-      // Advance and Balance calculation
+      // Balance calculation: Balance = Total - Advance
       if (field === 'advance') {
-        updated.balance = calculateBalance(updated.totalAmount, value || 0);
+        updated.balance = calculateBalance(updated.totalAmount || 0, value || 0);
       }
 
       return updated;
     });
   };
 
-  // Client-side form validation
+  // Form Validation
   const validateForm = () => {
     const newErrors = {};
 
@@ -236,7 +243,7 @@ function App() {
     if (formData.closingKM === '' || formData.closingKM === null || formData.closingKM === undefined) {
       newErrors.closingKM = 'Closing KM is required';
     } else if (Number(formData.closingKM) < 0) {
-      newErrors.closingKM = 'Closing KM cannot be negative';
+      newErrors.closingKM = 'Closing KM cannot be less than Starting KM';
     } else if (Number(formData.closingKM) < Number(formData.startingKM)) {
       newErrors.closingKM = 'Closing KM cannot be less than Starting KM';
     }
@@ -290,11 +297,11 @@ function App() {
       if (editingId) {
         const updated = await updateVoucher(editingId, payload);
         notify('success', 'Voucher Updated', `Trip Voucher ${payload.voucherNumber} successfully updated.`);
-        setFormData(updated.data);
+        setFormData(normalizeVoucherForForm(updated.data));
       } else {
         const created = await createVoucher(payload);
         notify('success', 'Voucher Saved', `Trip Voucher ${payload.voucherNumber} created and saved in MongoDB.`);
-        setFormData(created.data);
+        setFormData(normalizeVoucherForForm(created.data));
         setEditingId(created.data._id);
       }
 
@@ -344,24 +351,43 @@ function App() {
     notify('info', 'New Voucher Form Ready', 'Form initialized.');
   };
 
-  // Select voucher from saved list to edit
-  const handleSelectVoucherToEdit = (voucher) => {
-    setEditingId(voucher._id);
-    setFormData({
-      ...voucher,
-      date: formatDateInput(voucher.date),
-      startingKM: voucher.startingKM !== undefined ? voucher.startingKM : '',
-      closingKM: voucher.closingKM !== undefined ? voucher.closingKM : '',
-      taxiCharges: voucher.taxiCharges !== undefined ? voucher.taxiCharges : '',
-      tollParking: voucher.tollParking !== undefined ? voucher.tollParking : '',
-      nightBata: voucher.nightBata !== undefined ? voucher.nightBata : '',
-      advance: voucher.advance !== undefined ? voucher.advance : ''
-    });
-    setErrors({});
-    setHasUnsavedChanges(false);
-    setIsSavedModalOpen(false);
-    setActiveView('form');
-    notify('info', 'Voucher Loaded', `Voucher ${voucher.voucherNumber} loaded for editing.`);
+  // Select voucher from saved list to edit or view
+  const handleSelectVoucherToEdit = async (voucher, targetView = 'form') => {
+    try {
+      let fullVoucher = voucher;
+      if (voucher._id) {
+        try {
+          const freshData = await getVoucherById(voucher._id);
+          if (freshData) fullVoucher = freshData;
+        } catch (e) {
+          // Fall back to passed voucher object
+        }
+      }
+
+      const normalized = normalizeVoucherForForm(fullVoucher);
+      setEditingId(fullVoucher._id || null);
+      setFormData(normalized);
+      setErrors({});
+      setHasUnsavedChanges(false);
+      setIsSavedModalOpen(false);
+      setActiveView(targetView);
+
+      const driver = extractDriverDetails(fullVoucher);
+      const driverInfo = driver.name ? `Driver: ${driver.name}` : 'Driver not assigned';
+      notify(
+        'info',
+        targetView === 'preview' ? 'Voucher Document Ready' : 'Voucher Loaded for Editing',
+        `${fullVoucher.voucherNumber || 'Voucher'} • ${driverInfo}`
+      );
+    } catch (err) {
+      console.error('[Destin Cabs Error] Error loading saved voucher:', err);
+      notify('error', 'Load Failed', 'Could not open saved invoice.');
+    }
+  };
+
+  // View voucher in preview mode
+  const handleViewVoucher = (voucher) => {
+    handleSelectVoucherToEdit(voucher, 'preview');
   };
 
   // Delete voucher
@@ -380,8 +406,11 @@ function App() {
 
   // Print voucher using the dedicated TripVoucherPrint component
   const handlePrint = (voucherData = null) => {
-    const isVoucherObject = voucherData && typeof voucherData === 'object' && ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
-    const targetVoucher = isVoucherObject ? voucherData : formData;
+    const isVoucherObject =
+      voucherData &&
+      typeof voucherData === 'object' &&
+      ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
+    const targetVoucher = isVoucherObject ? normalizeVoucherForForm(voucherData) : formData;
 
     flushSync(() => {
       setPrintVoucherData(targetVoucher);
@@ -398,13 +427,15 @@ function App() {
   const handleDownloadPDF = async (voucherData = null) => {
     if (isGeneratingPDF) return;
 
-    const isVoucherObject = voucherData && typeof voucherData === 'object' && ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
+    const isVoucherObject =
+      voucherData &&
+      typeof voucherData === 'object' &&
+      ('voucherNumber' in voucherData || 'vehicleNumber' in voucherData);
+
     if (isVoucherObject) {
+      const normalized = normalizeVoucherForForm(voucherData);
       flushSync(() => {
-        setFormData((prev) => ({
-          ...prev,
-          ...voucherData
-        }));
+        setFormData(normalized);
       });
     }
 
@@ -419,7 +450,8 @@ function App() {
     try {
       setIsGeneratingPDF(true);
       notify('info', 'Rendering PDF', 'Generating high-resolution official A4 trip voucher...');
-      const voucherNum = (isVoucherObject ? voucherData.voucherNumber : formData.voucherNumber) || 'DRAFT';
+      const voucherNum =
+        (isVoucherObject ? voucherData.voucherNumber : formData.voucherNumber) || 'DRAFT';
       await generateVoucherPDF(targetElement, voucherNum);
       notify('success', 'PDF Ready', `Voucher ${voucherNum} exported successfully.`);
     } catch (err) {
@@ -576,7 +608,8 @@ function App() {
       <SavedVouchersModal
         isOpen={isSavedModalOpen}
         onClose={() => setIsSavedModalOpen(false)}
-        onSelectVoucher={handleSelectVoucherToEdit}
+        onSelectVoucher={(voucher) => handleSelectVoucherToEdit(voucher, 'form')}
+        onViewVoucher={handleViewVoucher}
         onPrintVoucher={(voucher) => {
           handlePrint(voucher);
         }}

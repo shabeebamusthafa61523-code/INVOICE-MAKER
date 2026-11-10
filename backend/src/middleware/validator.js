@@ -8,6 +8,72 @@ const {
 
 const validateVoucherInput = (req, res, next) => {
   try {
+    // 1. Normalize Driver Information
+    let resolvedDriverName = req.body.driverName;
+    let resolvedDriverPhone = req.body.driverPhone || req.body.driverContact;
+
+    if (!resolvedDriverName && req.body.driver) {
+      if (typeof req.body.driver === 'string') {
+        resolvedDriverName = req.body.driver;
+      } else if (typeof req.body.driver === 'object') {
+        resolvedDriverName = req.body.driver.name || req.body.driver.driverName || req.body.driver.fullName;
+        if (!resolvedDriverPhone) {
+          resolvedDriverPhone = req.body.driver.phone || req.body.driver.driverPhone || req.body.driver.contact || req.body.driver.mobile;
+        }
+      }
+    }
+    if (!resolvedDriverName && req.body.driver_name) {
+      resolvedDriverName = req.body.driver_name;
+    }
+    if (!resolvedDriverPhone && req.body.driver_phone) {
+      resolvedDriverPhone = req.body.driver_phone;
+    }
+
+    req.body.driverName = resolvedDriverName ? String(resolvedDriverName).trim() : '';
+    req.body.driverPhone = resolvedDriverPhone ? String(resolvedDriverPhone).trim() : '';
+    req.body.driverContact = req.body.driverPhone;
+
+    // 2. Normalize Customer / Passenger Information
+    let resolvedCustomerName = req.body.customerName || req.body.passengerName;
+    let resolvedCustomerPhone = req.body.customerPhone || req.body.passengerPhone;
+    let resolvedCustomerAddress = req.body.customerAddress || req.body.passengerAddress || req.body.billingAddress || '';
+
+    if (req.body.customer && typeof req.body.customer === 'object') {
+      resolvedCustomerName = resolvedCustomerName || req.body.customer.name;
+      resolvedCustomerPhone = resolvedCustomerPhone || req.body.customer.phone;
+      resolvedCustomerAddress = resolvedCustomerAddress || req.body.customer.address;
+    }
+
+    req.body.customerName = resolvedCustomerName ? String(resolvedCustomerName).trim() : '';
+    req.body.customerPhone = resolvedCustomerPhone ? String(resolvedCustomerPhone).trim() : '';
+    req.body.customerAddress = resolvedCustomerAddress ? String(resolvedCustomerAddress).trim() : '';
+
+    // 3. Normalize Route & Trip Information
+    let resolvedStart = req.body.startingLocation || req.body.pickupLocation || req.body.pickup || req.body.from;
+    let resolvedDest = req.body.destination || req.body.dropLocation || req.body.drop || req.body.to;
+
+    req.body.startingLocation = resolvedStart ? String(resolvedStart).trim() : '';
+    req.body.destination = resolvedDest ? String(resolvedDest).trim() : '';
+    req.body.pickupLocation = req.body.startingLocation;
+    req.body.dropLocation = req.body.destination;
+
+    // 4. Normalize Time Information
+    let resolvedFromTime = req.body.fromTime || req.body.pickupTime || req.body.startTime;
+    let resolvedToTime = req.body.toTime || req.body.dropTime || req.body.endTime;
+
+    req.body.fromTime = resolvedFromTime ? String(resolvedFromTime).trim() : '';
+    req.body.toTime = resolvedToTime ? String(resolvedToTime).trim() : '';
+
+    // 5. Normalize Intermediate Stops
+    if (typeof req.body.intermediateStops === 'string' && req.body.intermediateStops.trim()) {
+      req.body.intermediateStops = req.body.intermediateStops.split(/[,>|→]/).map(s => s.trim()).filter(Boolean);
+    } else if (!Array.isArray(req.body.intermediateStops)) {
+      req.body.intermediateStops = [];
+    }
+
+    // 6. Normalize Trip Type
+    req.body.tripType = (req.body.tripType || req.body.type || 'One Way').trim();
+
     const {
       voucherNumber,
       date,
