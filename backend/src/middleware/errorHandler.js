@@ -3,10 +3,10 @@ const errorHandler = (err, req, res, next) => {
 
   // Mongoose duplicate key error (code 11000)
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue || {})[0] || 'field';
+    const field = Object.keys(err.keyValue || {})[0] || 'record';
     return res.status(409).json({
       success: false,
-      message: `A voucher with this ${field} (${err.keyValue[field]}) already exists.`
+      message: `A record with this ${field} (${err.keyValue[field]}) already exists.`
     });
   }
 

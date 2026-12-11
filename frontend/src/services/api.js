@@ -1,44 +1,58 @@
 /**
- * Centralized API Client for Destin Cabs Trip Voucher Management System
- * Production-ready for Vercel Frontend and Render Backend.
+ * Centralized API Client for SUN X ENERGY SOLUTIONS Invoice System
  */
 
-/**
- * Intelligently resolves and normalizes the backend API base URL.
- * Handles trailing slashes, missing '/api' suffixes, and local Vite dev proxy.
- * 
- * @returns {string} Normalized API base URL (e.g. 'https://destin-cabs-api.onrender.com/api' or '/api')
- */
+const TOKEN_STORAGE_KEY = 'sunx_auth_token';
+
+export const getAuthToken = () => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+};
+
+export const setAuthToken = (token) => {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    }
+  } catch (e) {
+    // Ignore storage errors
+  }
+};
+
+export const clearAuthToken = () => {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch (e) {
+    // Ignore storage errors
+  }
+};
+
 export const resolveApiBase = () => {
   let url = (import.meta.env.VITE_API_URL || '').trim();
 
-  // If no URL is provided
   if (!url) {
     if (import.meta.env.DEV) {
-      // In local development, use Vite proxy to localhost:5000
       return '/api';
     }
-    // In production on Vercel, alert the developer via console
     console.warn(
-      '[Destin Cabs API Warning] VITE_API_URL is not set in Vercel environment variables. ' +
-      'Requests will target current origin /api. Please configure VITE_API_URL=https://<your-render-backend>.onrender.com/api in Vercel and redeploy.'
+      '[Invoice API Warning] VITE_API_URL is not set. Requests will target current origin /api.'
     );
     return '/api';
   }
 
-  // Remove trailing slashes
   url = url.replace(/\/+$/, '');
 
-  // Handle case where user configured '.../api/vouchers' or '.../vouchers'
-  if (url.endsWith('/api/vouchers')) {
-    return url.slice(0, -'/vouchers'.length);
+  if (url.endsWith('/api/invoices') || url.endsWith('/api/vouchers')) {
+    return url.slice(0, url.lastIndexOf('/'));
   }
-  if (url.endsWith('/vouchers')) {
-    const withoutVouchers = url.slice(0, -'/vouchers'.length);
-    return withoutVouchers.endsWith('/api') ? withoutVouchers : `${withoutVouchers}/api`;
+  if (url.endsWith('/invoices') || url.endsWith('/vouchers')) {
+    const withoutResource = url.slice(0, url.lastIndexOf('/'));
+    return withoutResource.endsWith('/api') ? withoutResource : `${withoutResource}/api`;
   }
 
-  // Handle case where user provided only host e.g. 'https://destin-cabs-api.onrender.com'
   if (!url.endsWith('/api')) {
     url = `${url}/api`;
   }
@@ -46,42 +60,34 @@ export const resolveApiBase = () => {
   return url;
 };
 
-/**
- * Universal safe request wrapper.
- * Prevents "Unexpected token 'T', 'The page c'... is not valid JSON" errors by:
- * 1. Validating network response headers and content-type before attempting JSON parsing.
- * 2. Distinguishing between network connectivity errors, HTML 404 pages, and API business errors.
- * 3. Extracting clean, actionable error messages.
- * 
- * @param {string} endpoint - Relative API endpoint (e.g. '/vouchers' or '/health')
- * @param {Object} options - Fetch options
- * @returns {Promise<any>} Parsed JSON response payload
- */
 export const safeApiRequest = async (endpoint, options = {}) => {
   const base = resolveApiBase();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = endpoint.startsWith('http') ? endpoint : `${base}${cleanEndpoint}`;
+
+  const token = getAuthToken();
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
   let res;
   try {
     res = await fetch(url, {
       ...options,
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
+        ...authHeader,
         ...(options.headers || {})
       }
     });
   } catch (networkError) {
-    console.error(`[Destin Cabs Network Error] Failed to connect to API at: ${url}`, networkError);
+    console.error(`[Invoice Network Error] Failed to connect to API at: ${url}`, networkError);
     const err = new Error(
-      'Unable to connect to Destin Cabs server. The backend service may be offline or waking up from sleep (Render free tier). Please check your internet connection and try again.'
+      'Unable to connect to the invoice server. Please ensure the backend service is running.'
     );
     err.isNetworkError = true;
     err.originalError = networkError;
     throw err;
   }
 
-  // Inspect Content-Type before parsing
   const contentType = res.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
 
@@ -92,15 +98,12 @@ export const safeApiRequest = async (endpoint, options = {}) => {
     try {
       data = await res.json();
     } catch (parseErr) {
-      console.error(`[Destin Cabs Parse Error] Invalid JSON payload received from ${url}`);
       data = null;
     }
   } else {
-    // Read text safely (crucial when cloud host returns HTML 404 or 502/503 error page)
     textBody = await res.text();
   }
 
-  // Handle non-2xx HTTP responses
   if (!res.ok) {
     let errorMessage = '';
 
@@ -108,18 +111,27 @@ export const safeApiRequest = async (endpoint, options = {}) => {
       errorMessage = data.message || data.error || data.errors.join(', ');
     } else if (res.status === 404) {
       if (!isJson && textBody.includes('The page')) {
-        errorMessage = `API route not found (404). Frontend is receiving HTML 404 from Vercel instead of Render. Verify VITE_API_URL is configured in Vercel to point to your Render backend URL.`;
+        errorMessage = `API route not found (404). Verify VITE_API_URL configuration.`;
       } else {
         errorMessage = `API endpoint not found: ${cleanEndpoint} (HTTP 404).`;
       }
     } else if (res.status === 502 || res.status === 503) {
-      errorMessage = `Backend service is temporarily unavailable (HTTP ${res.status}). If hosted on Render free tier, please allow ~30 seconds for the service to wake up.`;
+      errorMessage = `Backend service is temporarily unavailable (HTTP ${res.status}).`;
     } else {
       errorMessage = `Server request failed (HTTP ${res.status}): ${res.statusText || 'Unknown error'}`;
     }
 
+    const isLoginAttempt = cleanEndpoint === '/auth/login';
+    if (!isLoginAttempt && (res.status === 401 || (res.status === 403 && data?.code === 'USER_BLOCKED'))) {
+      clearAuthToken();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { message: errorMessage } }));
+      }
+    }
+
     const err = new Error(errorMessage);
     err.status = res.status;
+    err.code = data?.code;
     err.isHtmlResponse = !isJson;
     err.data = data;
     throw err;
@@ -128,10 +140,69 @@ export const safeApiRequest = async (endpoint, options = {}) => {
   return data;
 };
 
-/**
- * Checks backend health endpoint
- * @returns {Promise<{ ok: boolean, status: number, data?: Object, error?: string }>}
- */
+// Auth APIs
+export const loginUser = async (username, password) => {
+  const data = await safeApiRequest('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (data?.token) {
+    setAuthToken(data.token);
+  }
+  return data;
+};
+
+export const fetchCurrentUser = async () => {
+  const data = await safeApiRequest('/auth/me');
+  return data?.user;
+};
+
+export const changePassword = async (currentPassword, newPassword) => {
+  return safeApiRequest('/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ currentPassword, newPassword })
+  });
+};
+
+// Superadmin User Management APIs
+export const getUsers = async (search = '') => {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  return safeApiRequest(`/users${qs}`);
+};
+
+export const createUser = async (userData) => {
+  return safeApiRequest('/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(userData)
+  });
+};
+
+export const updateUser = async (id, userData) => {
+  return safeApiRequest(`/users/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(userData)
+  });
+};
+
+export const toggleBlockUser = async (id, isBlocked) => {
+  return safeApiRequest(`/users/${id}/block`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isBlocked })
+  });
+};
+
+export const deleteUser = async (id) => {
+  return safeApiRequest(`/users/${id}`, {
+    method: 'DELETE'
+  });
+};
+
+// Invoice APIs
 export const checkApiHealth = async () => {
   try {
     const data = await safeApiRequest('/health');
@@ -141,60 +212,31 @@ export const checkApiHealth = async () => {
   }
 };
 
-/**
- * Fetches the next sequential voucher number from backend.
- * Distinguishes between connection failure and generation failure.
- * 
- * @returns {Promise<string>} Next sequential voucher number (e.g. 'DC-2026-0001')
- */
-export const fetchNextVoucherNumber = async () => {
-  try {
-    const data = await safeApiRequest('/vouchers/next-number');
-    if (!data || !data.voucherNumber) {
-      throw new Error('Server returned an empty voucher number');
-    }
-    return data.voucherNumber;
-  } catch (error) {
-    console.error('[Destin Cabs API Error] Could not generate sequential voucher number:', error.message);
-    throw error;
+export const fetchNextInvoiceNumber = async () => {
+  const data = await safeApiRequest('/invoices/next-number');
+  if (!data || !(data.invoiceNumber || data.voucherNumber)) {
+    throw new Error('Server returned an empty invoice number');
   }
+  return data.invoiceNumber || data.voucherNumber;
 };
 
-/**
- * Creates a new trip voucher in MongoDB
- * @param {Object} voucherData
- * @returns {Promise<Object>} Created voucher document
- */
-export const createVoucher = async (voucherData) => {
-  const data = await safeApiRequest('/vouchers', {
+export const createInvoice = async (invoiceData) => {
+  return safeApiRequest('/invoices', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(voucherData)
+    body: JSON.stringify(invoiceData)
   });
-  return data;
 };
 
-/**
- * Updates an existing trip voucher in MongoDB
- * @param {string} id - MongoDB ObjectId
- * @param {Object} voucherData
- * @returns {Promise<Object>} Updated voucher document
- */
-export const updateVoucher = async (id, voucherData) => {
-  const data = await safeApiRequest(`/vouchers/${id}`, {
+export const updateInvoice = async (id, invoiceData) => {
+  return safeApiRequest(`/invoices/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(voucherData)
+    body: JSON.stringify(invoiceData)
   });
-  return data;
 };
 
-/**
- * Retrieves vouchers list with search and date filtering
- * @param {Object} params - { search, date, startDate, endDate, page }
- * @returns {Promise<Object>} Voucher list and pagination info
- */
-export const getVouchers = async (params = {}) => {
+export const getInvoices = async (params = {}) => {
   const query = new URLSearchParams();
   if (params.search) query.append('search', params.search);
   if (params.date) query.append('date', params.date);
@@ -203,29 +245,68 @@ export const getVouchers = async (params = {}) => {
   if (params.page) query.append('page', params.page);
 
   const qs = query.toString();
-  const endpoint = qs ? `/vouchers?${qs}` : '/vouchers';
-  const data = await safeApiRequest(endpoint);
-  return data;
+  const endpoint = qs ? `/invoices?${qs}` : '/invoices';
+  return safeApiRequest(endpoint);
 };
 
-/**
- * Retrieves a single voucher by MongoDB ID or Voucher Number
- * @param {string} id
- * @returns {Promise<Object>}
- */
-export const getVoucherById = async (id) => {
-  const data = await safeApiRequest(`/vouchers/${id}`);
+export const getInvoiceById = async (id) => {
+  const data = await safeApiRequest(`/invoices/${id}`);
   return data.data;
 };
 
-/**
- * Deletes a voucher permanently
- * @param {string} id - MongoDB ObjectId
- * @returns {Promise<Object>}
- */
-export const deleteVoucher = async (id) => {
-  const data = await safeApiRequest(`/vouchers/${id}`, {
+export const deleteInvoice = async (id) => {
+  return safeApiRequest(`/invoices/${id}`, {
     method: 'DELETE'
   });
-  return data;
+};
+
+// Catalog Item APIs
+export const getCatalogItems = async (search = '') => {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  return safeApiRequest(`/items${qs}`);
+};
+
+export const createCatalogItem = async (itemData) => {
+  return safeApiRequest('/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(itemData)
+  });
+};
+
+export const updateCatalogItem = async (id, itemData) => {
+  return safeApiRequest(`/items/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(itemData)
+  });
+};
+
+export const deleteCatalogItem = async (id) => {
+  return safeApiRequest(`/items/${id}`, {
+    method: 'DELETE'
+  });
+};
+
+// Settings APIs
+export const getPublicBranding = async () => {
+  return safeApiRequest('/settings/public');
+};
+
+export const getSettings = async () => {
+  return safeApiRequest('/settings');
+};
+
+export const updateSettings = async (settingsData) => {
+  return safeApiRequest('/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settingsData)
+  });
+};
+
+export const resetSettings = async () => {
+  return safeApiRequest('/settings/reset', {
+    method: 'POST'
+  });
 };

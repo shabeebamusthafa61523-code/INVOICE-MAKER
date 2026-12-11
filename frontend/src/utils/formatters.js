@@ -1,15 +1,41 @@
-/**
- * Professional Indian Currency and Date formatters for Destin Cabs
- */
+import { getCountryCurrencyByCode } from './currencies';
 
-export const formatCurrency = (amount) => {
+let activeCurrencyConfig = {
+  country: 'IN',
+  currencyCode: 'INR',
+  currencySymbol: '₹',
+  currencyLocale: 'en-IN'
+};
+
+export const setActiveCurrencyConfig = (settings = {}) => {
+  const fallback = getCountryCurrencyByCode(settings?.country || 'IN');
+  activeCurrencyConfig = {
+    country: settings?.country || fallback.code,
+    currencyCode: settings?.currencyCode || fallback.currencyCode,
+    currencySymbol: settings?.currencySymbol || fallback.symbol,
+    currencyLocale: settings?.currencyLocale || fallback.locale
+  };
+};
+
+export const getCurrencySymbol = (settings) =>
+  settings?.currencySymbol || activeCurrencyConfig.currencySymbol || '₹';
+
+export const formatCurrency = (amount, settings) => {
   const num = parseFloat(amount) || 0;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(num);
+  const fallback = getCountryCurrencyByCode(settings?.country || activeCurrencyConfig.country);
+  const symbol = settings?.currencySymbol || activeCurrencyConfig.currencySymbol || fallback.symbol;
+  const locale = settings?.currencyLocale || activeCurrencyConfig.currencyLocale || fallback.locale;
+  const code = settings?.currencyCode || activeCurrencyConfig.currencyCode || fallback.currencyCode;
+  const decimals = code === 'JPY' || code === 'KRW' || code === 'VND' ? 0 : 2;
+
+  const absFormatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(Math.abs(num));
+
+  const sign = num < 0 ? '-' : '';
+  const needsSpace = symbol.length > 1 && !symbol.endsWith('$');
+  return `${sign}${symbol}${needsSpace ? ' ' : ''}${absFormatted}`;
 };
 
 export const formatDateDisplay = (dateString) => {

@@ -1,172 +1,92 @@
-const {
-  calculateTotalKM,
-  calculateTotalAmount,
-  calculateBalance,
-  calculateDuration,
-  isValidIndianPhone
-} = require('../utils/calculations');
+const { calculateInvoiceTotals, isValidPhone } = require('../utils/calculations');
+const { Settings } = require('../models/Settings');
 
-const validateVoucherInput = (req, res, next) => {
+const VALID_PAYMENT_STATUSES = ['Unpaid', 'Partial', 'Paid'];
+
+const validateInvoiceInput = async (req, res, next) => {
   try {
-    // 1. Normalize Driver Information
-    let resolvedDriverName = req.body.driverName;
-    let resolvedDriverPhone = req.body.driverPhone || req.body.driverContact;
+    const resolvedInvoiceNumber = req.body.invoiceNumber || req.body.voucherNumber || '';
+    const resolvedCustomerName =
+      req.body.customerName ||
+      (req.body.customer && typeof req.body.customer === 'object' ? req.body.customer.name : '');
+    const resolvedCustomerPhone =
+      req.body.customerPhone ||
+      (req.body.customer && typeof req.body.customer === 'object' ? req.body.customer.phone : '');
+    const resolvedCustomerAddress =
+      req.body.customerAddress ||
+      req.body.billingAddress ||
+      (req.body.customer && typeof req.body.customer === 'object' ? req.body.customer.address : '') ||
+      '';
 
-    if (!resolvedDriverName && req.body.driver) {
-      if (typeof req.body.driver === 'string') {
-        resolvedDriverName = req.body.driver;
-      } else if (typeof req.body.driver === 'object') {
-        resolvedDriverName = req.body.driver.name || req.body.driver.driverName || req.body.driver.fullName;
-        if (!resolvedDriverPhone) {
-          resolvedDriverPhone = req.body.driver.phone || req.body.driver.driverPhone || req.body.driver.contact || req.body.driver.mobile;
-        }
+    req.body.invoiceNumber = String(resolvedInvoiceNumber).trim().toUpperCase();
+    req.body.customerName = String(resolvedCustomerName || '').trim();
+    req.body.customerPhone = String(resolvedCustomerPhone || '').trim();
+    req.body.customerAddress = String(resolvedCustomerAddress || '').trim();
+    req.body.customerGstin = String(req.body.customerGstin || '').trim().toUpperCase();
+    req.body.companyGstin = String(req.body.companyGstin || '').trim().toUpperCase();
+    req.body.paymentMode = String(req.body.paymentMode || 'Cash').trim();
+    req.body.notes = String(req.body.notes || '').trim();
+    req.body.customerSignature = String(req.body.customerSignature || req.body.guestSignature || '');
+    req.body.authorizedSignature = String(req.body.authorizedSignature || req.body.driverSignature || '');
+
+    let activeCountry = 'IN';
+    try {
+      const settingsDoc = await Settings.findOne({ key: 'app_settings' }).select('country').lean();
+      if (settingsDoc?.country) {
+        activeCountry = settingsDoc.country;
       }
-    }
-    if (!resolvedDriverName && req.body.driver_name) {
-      resolvedDriverName = req.body.driver_name;
-    }
-    if (!resolvedDriverPhone && req.body.driver_phone) {
-      resolvedDriverPhone = req.body.driver_phone;
+    } catch (e) {
+      // Fallback to IN
     }
 
-    req.body.driverName = resolvedDriverName ? String(resolvedDriverName).trim() : '';
-    req.body.driverPhone = resolvedDriverPhone ? String(resolvedDriverPhone).trim() : '';
-    req.body.driverContact = req.body.driverPhone;
-
-    // 2. Normalize Customer / Passenger Information
-    let resolvedCustomerName = req.body.customerName || req.body.passengerName;
-    let resolvedCustomerPhone = req.body.customerPhone || req.body.passengerPhone;
-    let resolvedCustomerAddress = req.body.customerAddress || req.body.passengerAddress || req.body.billingAddress || '';
-
-    if (req.body.customer && typeof req.body.customer === 'object') {
-      resolvedCustomerName = resolvedCustomerName || req.body.customer.name;
-      resolvedCustomerPhone = resolvedCustomerPhone || req.body.customer.phone;
-      resolvedCustomerAddress = resolvedCustomerAddress || req.body.customer.address;
-    }
-
-    req.body.customerName = resolvedCustomerName ? String(resolvedCustomerName).trim() : '';
-    req.body.customerPhone = resolvedCustomerPhone ? String(resolvedCustomerPhone).trim() : '';
-    req.body.customerAddress = resolvedCustomerAddress ? String(resolvedCustomerAddress).trim() : '';
-
-    // 3. Normalize Route & Trip Information
-    let resolvedStart = req.body.startingLocation || req.body.pickupLocation || req.body.pickup || req.body.from;
-    let resolvedDest = req.body.destination || req.body.dropLocation || req.body.drop || req.body.to;
-
-    req.body.startingLocation = resolvedStart ? String(resolvedStart).trim() : '';
-    req.body.destination = resolvedDest ? String(resolvedDest).trim() : '';
-    req.body.pickupLocation = req.body.startingLocation;
-    req.body.dropLocation = req.body.destination;
-
-    // 4. Normalize Time Information
-    let resolvedFromTime = req.body.fromTime || req.body.pickupTime || req.body.startTime;
-    let resolvedToTime = req.body.toTime || req.body.dropTime || req.body.endTime;
-
-    req.body.fromTime = resolvedFromTime ? String(resolvedFromTime).trim() : '';
-    req.body.toTime = resolvedToTime ? String(resolvedToTime).trim() : '';
-
-    // 5. Normalize Intermediate Stops
-    if (typeof req.body.intermediateStops === 'string' && req.body.intermediateStops.trim()) {
-      req.body.intermediateStops = req.body.intermediateStops.split(/[,>|→]/).map(s => s.trim()).filter(Boolean);
-    } else if (!Array.isArray(req.body.intermediateStops)) {
-      req.body.intermediateStops = [];
-    }
-
-    // 6. Normalize Trip Type
-    req.body.tripType = (req.body.tripType || req.body.type || 'One Way').trim();
-
-    const {
-      voucherNumber,
-      date,
-      vehicleNumber,
-      driverName,
-      driverPhone,
-      customerName,
-      customerPhone,
-      startingLocation,
-      destination,
-      startingKM,
-      closingKM,
-      fromTime,
-      toTime,
-      taxiCharges,
-      tollParking,
-      nightBata,
-      advance
-    } = req.body;
-
+    const rawItems = Array.isArray(req.body.items) ? req.body.items : [];
     const errors = [];
 
-    // Check required strings
-    if (!voucherNumber || !voucherNumber.trim()) {
-      errors.push('Voucher number is required');
+    if (!req.body.invoiceNumber) {
+      errors.push('Invoice number is required');
     }
-    if (!date) {
-      errors.push('Date is required');
+    if (!req.body.date) {
+      errors.push('Invoice date is required');
     }
-    if (!vehicleNumber || !vehicleNumber.trim()) {
-      errors.push('Vehicle number is required');
-    }
-    if (!driverName || !driverName.trim()) {
-      errors.push('Driver name is required');
-    }
-    if (!driverPhone || !driverPhone.trim()) {
-      errors.push('Driver phone is required');
-    } else if (!isValidIndianPhone(driverPhone)) {
-      errors.push('Driver phone must be a valid 10-digit Indian mobile number');
-    }
-    if (!customerName || !customerName.trim()) {
-      errors.push('Customer name is required');
-    }
-    if (!customerPhone || !customerPhone.trim()) {
-      errors.push('Customer phone is required');
-    } else if (!isValidIndianPhone(customerPhone)) {
-      errors.push('Customer phone must be a valid 10-digit Indian mobile number');
-    }
-    if (!startingLocation || !startingLocation.trim()) {
-      errors.push('Starting location is required');
-    }
-    if (!destination || !destination.trim()) {
-      errors.push('Destination is required');
+    if (req.body.customerPhone && !isValidPhone(req.body.customerPhone, activeCountry)) {
+      errors.push(
+        activeCountry === 'IN'
+          ? 'Customer phone must be a valid 10-digit mobile or +country phone number'
+          : 'Customer phone must be a valid phone number (6-15 digits)'
+      );
     }
 
-    // Starting and Closing KM
-    if (startingKM === undefined || startingKM === null || startingKM === '') {
-      errors.push('Starting KM is required');
-    } else if (Number(startingKM) < 0) {
-      errors.push('Starting KM cannot be negative');
+    if (rawItems.length === 0) {
+      errors.push('At least one line item is required');
+    } else {
+      rawItems.forEach((item, index) => {
+        const rowNum = index + 1;
+        if (!item || !String(item.description || '').trim()) {
+          errors.push(`Item #${rowNum}: description is required`);
+        }
+        const qty = Number(item?.quantity);
+        if (item?.quantity === undefined || item?.quantity === null || item?.quantity === '' || isNaN(qty) || qty <= 0) {
+          errors.push(`Item #${rowNum}: quantity must be greater than zero`);
+        }
+        const price = Number(item?.unitPrice);
+        if (item?.unitPrice === undefined || item?.unitPrice === null || item?.unitPrice === '' || isNaN(price) || price < 0) {
+          errors.push(`Item #${rowNum}: unit price must be zero or greater`);
+        }
+      });
     }
 
-    if (closingKM === undefined || closingKM === null || closingKM === '') {
-      errors.push('Closing KM is required');
-    } else if (Number(closingKM) < 0) {
-      errors.push('Closing KM cannot be negative');
-    } else if (Number(closingKM) < Number(startingKM)) {
-      errors.push('Closing KM cannot be less than Starting KM');
-    }
+    const taxPercent = req.body.taxPercent !== undefined && req.body.taxPercent !== '' ? Number(req.body.taxPercent) : 0;
+    const discount = req.body.discount !== undefined && req.body.discount !== '' ? Number(req.body.discount) : 0;
+    const advance = req.body.advance !== undefined && req.body.advance !== '' ? Number(req.body.advance) : 0;
 
-    // Time validation
-    if (!fromTime || !fromTime.trim()) {
-      errors.push('From time is required');
+    if (isNaN(taxPercent) || taxPercent < 0 || taxPercent > 100) {
+      errors.push('Tax percentage must be between 0 and 100');
     }
-    if (!toTime || !toTime.trim()) {
-      errors.push('To time is required');
+    if (isNaN(discount) || discount < 0) {
+      errors.push('Discount cannot be negative');
     }
-
-    // Charges validation
-    if (taxiCharges === undefined || taxiCharges === null || taxiCharges === '') {
-      errors.push('Taxi charges are required');
-    } else if (Number(taxiCharges) < 0) {
-      errors.push('Taxi charges cannot be negative');
-    }
-
-    if (tollParking !== undefined && Number(tollParking) < 0) {
-      errors.push('Toll / Parking cannot be negative');
-    }
-    if (nightBata !== undefined && Number(nightBata) < 0) {
-      errors.push('Night Bata cannot be negative');
-    }
-    if (advance !== undefined && Number(advance) < 0) {
-      errors.push('Advance amount cannot be negative');
+    if (isNaN(advance) || advance < 0) {
+      errors.push('Paid / advance amount cannot be negative');
     }
 
     if (errors.length > 0) {
@@ -177,22 +97,35 @@ const validateVoucherInput = (req, res, next) => {
       });
     }
 
-    // Backend independent recalculation of values
-    const recalculatedTotalKM = calculateTotalKM(startingKM, closingKM);
-    const duration = calculateDuration(fromTime, toTime);
-    const recalculatedTotal = calculateTotalAmount(taxiCharges, tollParking || 0, nightBata || 0);
-    const recalculatedBalance = calculateBalance(recalculatedTotal, advance || 0);
+    const totals = calculateInvoiceTotals(rawItems, {
+      taxPercent,
+      discount,
+      advance
+    });
 
-    // Overwrite client calculated fields with trustworthy server-side calculations
-    req.body.totalKM = recalculatedTotalKM;
-    req.body.totalHours = duration.formatted || '0 hr';
-    req.body.totalAmount = recalculatedTotal;
-    req.body.balance = recalculatedBalance;
-    req.body.tollParking = Number(tollParking) || 0;
-    req.body.nightBata = Number(nightBata) || 0;
-    req.body.advance = Number(advance) || 0;
-    req.body.voucherNumber = voucherNumber.trim().toUpperCase();
-    req.body.vehicleNumber = vehicleNumber.trim().toUpperCase();
+    req.body.items = totals.items;
+    req.body.subtotal = totals.subtotal;
+    req.body.taxPercent = totals.taxPercent;
+    req.body.taxAmount = totals.taxAmount;
+    req.body.discount = totals.discount;
+    req.body.totalAmount = totals.totalAmount;
+    req.body.advance = totals.advance;
+    req.body.balance = totals.balance;
+
+    if (!req.body.dueDate) {
+      req.body.dueDate = null;
+    }
+
+    const requestedStatus = req.body.paymentStatus;
+    if (VALID_PAYMENT_STATUSES.includes(requestedStatus)) {
+      req.body.paymentStatus = requestedStatus;
+    } else if (totals.balance <= 0 && totals.totalAmount > 0) {
+      req.body.paymentStatus = 'Paid';
+    } else if (totals.advance > 0) {
+      req.body.paymentStatus = 'Partial';
+    } else {
+      req.body.paymentStatus = 'Unpaid';
+    }
 
     next();
   } catch (err) {
@@ -204,5 +137,6 @@ const validateVoucherInput = (req, res, next) => {
 };
 
 module.exports = {
-  validateVoucherInput
+  validateInvoiceInput,
+  validateVoucherInput: validateInvoiceInput
 };

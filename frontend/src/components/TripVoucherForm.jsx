@@ -1,29 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  Car,
-  User,
-  Phone,
-  Calendar,
-  MapPin,
-  Clock,
   Save,
   Printer,
   Download,
   Loader2,
   RotateCcw,
-  Navigation,
   FileText,
   Eye,
-  CheckCircle2,
-  AlertCircle
+  Plus,
+  Trash2,
+  ChevronDown
 } from 'lucide-react';
 import SignaturePad from './SignaturePad';
 import { formatCurrency, formatDateInput } from '../utils/formatters';
+
+const INPUT_BASE =
+  'bg-white dark:bg-[#1F2937] text-[#222222] dark:text-[#F3F4F6] placeholder-[#999999] dark:placeholder-[#6B7280] focus:outline-none transition-colors';
+const INPUT_NORMAL =
+  'border-[#E5E5E5] dark:border-[#374151] focus:border-[#222222] dark:focus:border-[#9CA3AF] focus:ring-1 focus:ring-[#222222] dark:focus:ring-[#9CA3AF] hover:border-[#CCCCCC] dark:hover:border-[#4B5563]';
+const INPUT_ERROR = 'border-[#D94343] ring-1 ring-[#D94343]';
+
+const getInputBorderClass = (hasError) => (hasError ? INPUT_ERROR : INPUT_NORMAL);
 
 const TripVoucherForm = ({
   formData,
   errors = {},
   onChange,
+  onItemChange,
+  onAddItem,
+  onRemoveItem,
+  catalogItems = [],
+  onSelectCatalogItem,
+  onOpenManageItems,
   onSave,
   onPrint,
   onDownloadPDF,
@@ -31,55 +39,62 @@ const TripVoucherForm = ({
   onPreview,
   isEditing = false,
   isSaving = false,
-  hasUnsavedChanges = false,
-  isGeneratingPDF = false
+  isGeneratingPDF = false,
+  settings = {}
 }) => {
-  const handleChange = (field, value) => {
-    onChange(field, value);
-  };
+  const [openDropdownIdx, setOpenDropdownIdx] = useState(null);
+  const items = Array.isArray(formData.items) ? formData.items : [];
+  const currencySymbol = settings?.currencySymbol || '₹';
+  const showDueDate = settings?.showDueDate !== false;
+  const showCustomerSection = settings?.showCustomerSection !== false;
+  const showTaxField = settings?.showTaxField !== false;
+  const showDiscountField = settings?.showDiscountField !== false;
+  const showAdvanceField = settings?.showAdvanceField !== false;
+  const showNotes = settings?.showNotes !== false;
+  const showSignatures = settings?.showSignatures !== false;
 
   return (
     <div className="max-w-4xl mx-auto my-6 px-3 sm:px-6">
       
-      {/* Editing or Unsaved Changes Notice Banner */}
+      {/* Editing Notice Banner */}
       {isEditing && (
-        <div className="no-print mb-4 p-3.5 bg-[#F8F9FA] text-[#222222] rounded-xl font-semibold flex items-center justify-between border border-[#E5E5E5]">
+        <div className="no-print mb-4 p-3.5 bg-[#F8F9FA] dark:bg-[#111827] text-[#222222] dark:text-[#F3F4F6] rounded-xl font-semibold flex items-center justify-between border border-[#E5E5E5] dark:border-[#1F2937]">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm">
-            <span className="p-1 rounded-md bg-white text-[#222222] border border-[#E5E5E5]">
+            <span className="p-1 rounded-md bg-white dark:bg-[#1F2937] text-[#222222] dark:text-[#F3F4F6] border border-[#E5E5E5] dark:border-[#374151]">
               <FileText className="w-4 h-4" />
             </span>
             <span>
-              Editing Saved Voucher: <strong className="font-mono text-[#222222] underline">{formData.voucherNumber}</strong>
+              Editing Saved Invoice: <strong className="font-mono text-[#222222] dark:text-white underline">{formData.invoiceNumber}</strong>
             </span>
           </div>
           <button
             type="button"
             onClick={onReset}
-            className="text-xs bg-white hover:bg-[#F5F5F5] text-[#222222] border border-[#E5E5E5] font-bold py-1.5 px-3 rounded-lg transition-colors"
+            className="text-xs bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-[#F3F4F6] border border-[#E5E5E5] dark:border-[#374151] font-bold py-1.5 px-3 rounded-lg transition-colors"
           >
-            Cancel & New Voucher
+            Cancel & New Invoice
           </button>
         </div>
       )}
 
       {/* Main Form Card */}
-      <div className="bg-white rounded-2xl border border-[#E5E5E5] shadow-sm overflow-hidden text-[#222222]">
+      <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E5E5E5] dark:border-[#1F2937] shadow-sm overflow-hidden text-[#222222] dark:text-[#F3F4F6] transition-colors duration-200">
         
         {/* Form Title Strip */}
-        <div className="bg-white text-[#222222] p-5 sm:p-6 border-b border-[#EEEEEE] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#111827] text-[#222222] dark:text-[#F3F4F6] p-5 sm:p-6 border-b border-[#EEEEEE] dark:border-[#1F2937] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-widest text-[#222222]">
-                DESTIN PRIVATE LIMITED
+              <span className="text-xs font-black uppercase tracking-widest text-[#222222] dark:text-white">
+                {settings?.companyName || 'SUN X ENERGY SOLUTIONS'}
               </span>
-              <span className="text-[#E5E5E5]">•</span>
-              <span className="text-xs text-[#666666] font-semibold">Trip Dispatch</span>
+              <span className="text-[#E5E5E5] dark:text-[#374151]">•</span>
+              <span className="text-xs text-[#666666] dark:text-[#9CA3AF] font-semibold">Billing & Invoicing</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#222222] mt-0.5">
-              Trip Voucher Creation
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#222222] dark:text-white mt-0.5">
+              Invoice Creation
             </h2>
-            <p className="text-xs text-[#666666] mt-1 font-medium">
-              Fill in client journey and billing details. All calculations update in real time.
+            <p className="text-xs text-[#666666] dark:text-[#9CA3AF] mt-1 font-medium">
+              Add items, quantities, and unit prices. Subtotal, tax, and balance update automatically.
             </p>
           </div>
 
@@ -87,631 +102,604 @@ const TripVoucherForm = ({
             <button
               type="button"
               onClick={onPreview}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#F5F5F5] text-[#222222] text-xs font-bold border border-[#E5E5E5] transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-[#F3F4F6] text-xs font-bold border border-[#E5E5E5] dark:border-[#374151] transition-colors shadow-sm"
             >
-              <Eye className="w-3.5 h-3.5 text-[#222222]" />
-              <span>Preview Voucher</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview Invoice</span>
             </button>
           </div>
         </div>
 
-        {/* ============================================================== */}
-        {/* SECTION A: VOUCHER & VEHICLE DETAILS                           */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 bg-white border-b border-[#EEEEEE]">
+        {/* SECTION A: INVOICE METADATA */}
+        <div className="p-5 sm:p-6 bg-white dark:bg-[#111827] border-b border-[#EEEEEE] dark:border-[#1F2937]">
           <div className="flex items-center gap-2 mb-3.5">
-            <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-              Section A — Voucher & Vehicle Details
+            <span className="w-2 h-2 rounded-full bg-[#222222] dark:bg-[#F3F4F6]"></span>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222] dark:text-white">
+              Section A — Invoice Details
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-            {/* Voucher Number */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {/* Invoice Number */}
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                Voucher No. <span className="text-[#D94343]">*</span>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Invoice No. <span className="text-[#D94343]">*</span>
               </label>
               <input
                 type="text"
-                value={formData.voucherNumber || ''}
-                onChange={(e) => handleChange('voucherNumber', e.target.value.toUpperCase())}
-                placeholder="e.g. DC-2026-0001"
-                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border bg-white focus:outline-none transition-colors ${
-                  errors.voucherNumber
-                    ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                    : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                }`}
+                value={formData.invoiceNumber || ''}
+                onChange={(e) => onChange('invoiceNumber', e.target.value.toUpperCase())}
+                placeholder="e.g. SX-2026-0001"
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.invoiceNumber)}`}
               />
-              {errors.voucherNumber && (
-                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.voucherNumber}</span>
+              {errors.invoiceNumber && (
+                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.invoiceNumber}</span>
               )}
             </div>
 
-            {/* Date */}
+            {/* Invoice Date */}
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
                 Date <span className="text-[#D94343]">*</span>
               </label>
               <input
                 type="date"
                 value={formData.date ? formatDateInput(formData.date) : formatDateInput()}
-                onChange={(e) => handleChange('date', e.target.value)}
-                className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                  errors.date
-                    ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                    : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                }`}
+                onChange={(e) => onChange('date', e.target.value)}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.date)}`}
               />
               {errors.date && (
                 <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.date}</span>
               )}
             </div>
 
-            {/* Vehicle Number */}
+            {/* Due Date */}
+            {showDueDate && (
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                  Due Date
+                </label>
+                <input
+                  type="date"
+                  value={formData.dueDate ? formatDateInput(formData.dueDate) : ''}
+                  onChange={(e) => onChange('dueDate', e.target.value)}
+                  className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
+                />
+              </div>
+            )}
+
+            {/* Payment Mode */}
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                Vehicle No. <span className="text-[#D94343]">*</span>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Payment Mode
+              </label>
+              <select
+                value={formData.paymentMode || 'Cash'}
+                onChange={(e) => onChange('paymentMode', e.target.value)}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
+              >
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+            </div>
+
+            {/* Payment Status */}
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Status
+              </label>
+              <select
+                value={formData.paymentStatus || 'Unpaid'}
+                onChange={(e) => onChange('paymentStatus', e.target.value)}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
+              >
+                <option value="Unpaid">Unpaid</option>
+                <option value="Partial">Partial</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </div>
+
+            {/* Company GST No (Optional override) */}
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Company GST No <span className="text-[10px] font-normal lowercase text-[#666666] dark:text-[#9CA3AF]">(optional)</span>
               </label>
               <input
                 type="text"
-                value={formData.vehicleNumber || ''}
-                onChange={(e) => handleChange('vehicleNumber', e.target.value.toUpperCase())}
-                placeholder="KL 07 CD 1234"
-                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold uppercase rounded-lg border bg-white focus:outline-none transition-colors ${
-                  errors.vehicleNumber
-                    ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                    : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                }`}
+                value={formData.companyGstin || ''}
+                onChange={(e) => onChange('companyGstin', e.target.value.toUpperCase())}
+                placeholder={settings?.gstin ? `Default: ${settings.gstin}` : 'e.g. 32AAAAA0000A1Z5'}
+                maxLength={20}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono uppercase font-medium rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
               />
-              {errors.vehicleNumber && (
-                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.vehicleNumber}</span>
-              )}
-            </div>
-
-            {/* Driver Name */}
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                Driver Name <span className="text-[#D94343]">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.driverName || ''}
-                onChange={(e) => handleChange('driverName', e.target.value)}
-                placeholder="Driver full name"
-                className={`w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border bg-white focus:outline-none transition-colors ${
-                  errors.driverName
-                    ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                    : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                }`}
-              />
-              {errors.driverName && (
-                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.driverName}</span>
-              )}
-            </div>
-
-            {/* Driver Phone */}
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                Driver Phone <span className="text-[#D94343]">*</span>
-              </label>
-              <input
-                type="tel"
-                value={formData.driverPhone || ''}
-                onChange={(e) => handleChange('driverPhone', e.target.value)}
-                placeholder="10-digit mobile"
-                maxLength={13}
-                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                  errors.driverPhone
-                    ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                    : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                }`}
-              />
-              {errors.driverPhone && (
-                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.driverPhone}</span>
-              )}
             </div>
           </div>
         </div>
 
-        {/* ============================================================== */}
-        {/* SECTION B: CUSTOMER & SECTION C: TRIP DETAILS                 */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 border-b border-[#EEEEEE] bg-white">
-          
-          {/* SECTION B: CUSTOMER DETAILS */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white">
-            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[#EEEEEE]">
-              <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                Section B — Customer Details
-              </h3>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Customer Name <span className="text-[#D94343]">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.customerName || ''}
-                  onChange={(e) => handleChange('customerName', e.target.value)}
-                  placeholder="Passenger or Corporate Client"
-                  className={`w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border bg-white focus:outline-none transition-colors ${
-                    errors.customerName
-                      ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                      : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                  }`}
-                />
-                {errors.customerName && (
-                  <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.customerName}</span>
-                )}
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Customer Phone <span className="text-[#D94343]">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={formData.customerPhone || ''}
-                  onChange={(e) => handleChange('customerPhone', e.target.value)}
-                  placeholder="10-digit mobile number"
-                  maxLength={13}
-                  className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                    errors.customerPhone
-                      ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                      : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                  }`}
-                />
-                {errors.customerPhone && (
-                  <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.customerPhone}</span>
-                )}
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Customer Address / Company Details
-                </label>
-                <textarea
-                  rows={3}
-                  value={formData.customerAddress || ''}
-                  onChange={(e) => handleChange('customerAddress', e.target.value)}
-                  placeholder="Billing address, room number, corporate account or hotel..."
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] bg-white focus:outline-none transition-colors resize-none text-[#222222]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION C: TRIP DETAILS / ROUTE */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white">
-            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[#EEEEEE]">
-              <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                Section C — Trip Details / Route
-              </h3>
-            </div>
-
-            <div className="space-y-3">
-              {/* Trip Type Selector */}
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Trip Type
-                </label>
-                <select
-                  value={formData.tripType || 'One Way'}
-                  onChange={(e) => handleChange('tripType', e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-[#E5E5E5] bg-white text-[#222222] focus:outline-none focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] transition-colors"
-                >
-                  <option value="One Way">One Way Trip</option>
-                  <option value="Round Trip">Round Trip</option>
-                  <option value="Airport Transfer">Airport Transfer</option>
-                  <option value="Local Package">Local Package (City Use)</option>
-                  <option value="Outstation">Outstation Journey</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Pickup / Starting Location <span className="text-[#D94343]">*</span>
-                </label>
-                <div className="relative">
-                  <MapPin className="w-3.5 h-3.5 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={formData.startingLocation || ''}
-                    onChange={(e) => handleChange('startingLocation', e.target.value)}
-                    placeholder="e.g. Cochin International Airport (COK)"
-                    className={`w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                      errors.startingLocation
-                        ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                        : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                    }`}
-                  />
-                </div>
-                {errors.startingLocation && (
-                  <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.startingLocation}</span>
-                )}
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Drop / Destination Location <span className="text-[#D94343]">*</span>
-                </label>
-                <div className="relative">
-                  <Navigation className="w-3.5 h-3.5 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={formData.destination || ''}
-                    onChange={(e) => handleChange('destination', e.target.value)}
-                    placeholder="e.g. Munnar Hill Resort"
-                    className={`w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                      errors.destination
-                        ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                        : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                    }`}
-                  />
-                </div>
-                {errors.destination && (
-                  <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.destination}</span>
-                )}
-              </div>
-
-              {/* Intermediate Stops */}
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Intermediate Stops / Via Route <span className="text-[10px] text-[#888888] font-normal">(Optional, separated by commas)</span>
-                </label>
-                <input
-                  type="text"
-                  value={Array.isArray(formData.intermediateStops) ? formData.intermediateStops.join(', ') : (formData.intermediateStops || '')}
-                  onChange={(e) => handleChange('intermediateStops', e.target.value)}
-                  placeholder="e.g. Aluva, Angamaly, Chalakudy"
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-[#E5E5E5] bg-white focus:outline-none focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] transition-colors text-[#222222]"
-                />
-              </div>
-
-              {/* Starting KM, Closing KM & Total KM */}
-              <div className="grid grid-cols-3 gap-2.5 pt-1">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                    Start KM <span className="text-[#D94343]">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={formData.startingKM !== undefined ? formData.startingKM : ''}
-                    onChange={(e) => handleChange('startingKM', e.target.value)}
-                    placeholder="0"
-                    className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border bg-white focus:outline-none transition-colors ${
-                      errors.startingKM
-                        ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                        : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                    Closing KM <span className="text-[#D94343]">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={formData.closingKM !== undefined ? formData.closingKM : ''}
-                    onChange={(e) => handleChange('closingKM', e.target.value)}
-                    placeholder="0"
-                    className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border bg-white focus:outline-none transition-colors ${
-                      errors.closingKM
-                        ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                        : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                    Total KM
-                  </label>
-                  <div className="w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border border-[#E5E5E5] bg-[#F8F9FA] text-[#222222] flex items-center justify-center">
-                    {formData.totalKM || 0} km
-                  </div>
-                </div>
-              </div>
-
-              {errors.closingKM && (
-                <span className="text-[10px] text-[#D94343] font-semibold block">{errors.closingKM}</span>
-              )}
-            </div>
-          </div>
-
-        </div>
-
-        {/* ============================================================== */}
-        {/* SECTION D: TIME & SECTION E: TAXI CHARGES                     */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 border-b border-[#EEEEEE] bg-white">
-          
-          {/* SECTION D: TIME OF ENGAGEMENT */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white">
-            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[#EEEEEE]">
-              <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                Section D — Time of Engagement
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  From Time <span className="text-[#D94343]">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={formData.fromTime || ''}
-                  onChange={(e) => handleChange('fromTime', e.target.value)}
-                  className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                    errors.fromTime
-                      ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                      : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  To Time <span className="text-[#D94343]">*</span>
-                </label>
-                <input
-                  type="time"
-                  value={formData.toTime || ''}
-                  onChange={(e) => handleChange('toTime', e.target.value)}
-                  className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border bg-white focus:outline-none transition-colors ${
-                    errors.toTime
-                      ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                      : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Duration
-                </label>
-                <div className="w-full px-2.5 py-2 text-xs font-bold rounded-lg border border-[#E5E5E5] bg-[#F8F9FA] text-[#222222] flex items-center justify-center text-center">
-                  {formData.totalHours || '0 hr'}
-                </div>
-              </div>
-            </div>
-            <p className="text-[10px] text-[#666666] mt-2 italic">
-              * Supports overnight journeys crossing midnight
-            </p>
-          </div>
-
-          {/* SECTION E: TAXI CHARGES */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white">
-            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[#EEEEEE]">
-              <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                Section E — Taxi Charges
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Taxi Charges (₹) <span className="text-[#D94343]">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={formData.taxiCharges !== undefined ? formData.taxiCharges : ''}
-                  onChange={(e) => handleChange('taxiCharges', e.target.value)}
-                  placeholder="0.00"
-                  className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border bg-white focus:outline-none transition-colors ${
-                    errors.taxiCharges
-                      ? 'border-[#D94343] ring-1 ring-[#D94343]'
-                      : 'border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC]'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Toll / Parking (₹)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={formData.tollParking !== undefined ? formData.tollParking : ''}
-                  onChange={(e) => handleChange('tollParking', e.target.value)}
-                  placeholder="0.00"
-                  className="w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] bg-white focus:outline-none transition-colors text-[#222222]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1">
-                  Night Bata (₹)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={formData.nightBata !== undefined ? formData.nightBata : ''}
-                  onChange={(e) => handleChange('nightBata', e.target.value)}
-                  placeholder="0.00"
-                  className="w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border border-[#E5E5E5] focus:border-[#222222] focus:ring-1 focus:ring-[#222222] hover:border-[#CCCCCC] bg-white focus:outline-none transition-colors text-[#222222]"
-                />
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {/* ============================================================== */}
-        {/* SECTION F: PAYMENT SUMMARY (CLEAN CORPORATE WHITE STRIP)       */}
-        {/* ============================================================== */}
-        <div className="bg-white text-[#222222] p-5 sm:p-6 border-b border-[#EEEEEE]">
+        {/* SECTION B: CUSTOMER DETAILS */}
+        {showCustomerSection && (
+        <div className="p-5 sm:p-6 bg-white dark:bg-[#111827] border-b border-[#EEEEEE] dark:border-[#1F2937]">
           <div className="flex items-center gap-2 mb-3.5">
-            <span className="w-2 h-2 rounded-full bg-[#222222]"></span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-              Section F — Payment Summary
+            <span className="w-2 h-2 rounded-full bg-[#222222] dark:bg-[#F3F4F6]"></span>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222] dark:text-white">
+              Section B — Customer Details <span className="text-[10px] font-medium text-[#666666] dark:text-[#9CA3AF] normal-case">(Optional — shown on invoice only if provided)</span>
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 items-center">
-            
-            {/* Total */}
-            <div className="bg-[#F8F9FA] rounded-xl p-3.5 border border-[#E5E5E5] text-center sm:text-left">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[#666666] block">
-                Total Charges
-              </span>
-              <div className="text-xl sm:text-2xl font-black text-[#222222] font-mono mt-1">
-                {formatCurrency(formData.totalAmount || 0)}
-              </div>
-              <span className="text-[10px] text-[#666666]">
-                Taxi + Toll + Night Bata
-              </span>
-            </div>
-
-            {/* Advance */}
-            <div className="bg-[#F8F9FA] rounded-xl p-3.5 border border-[#E5E5E5]">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-[#666666]">
-                  Advance Paid (₹)
-                </span>
-                <span className="text-[10px] text-[#222222] font-bold">Editable</span>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Customer Name
+              </label>
               <input
-                type="number"
-                min="0"
-                step="any"
-                value={formData.advance !== undefined ? formData.advance : ''}
-                onChange={(e) => handleChange('advance', e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3 py-1.5 text-base sm:text-lg font-mono font-bold text-[#222222] bg-white border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#222222] transition-colors"
+                type="text"
+                value={formData.customerName || ''}
+                onChange={(e) => onChange('customerName', e.target.value)}
+                placeholder="Client or Company Name"
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.customerName)}`}
+              />
+              {errors.customerName && (
+                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.customerName}</span>
+              )}
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Customer Phone
+              </label>
+              <input
+                type="tel"
+                value={formData.customerPhone || ''}
+                onChange={(e) => onChange('customerPhone', e.target.value)}
+                placeholder={!settings?.country || settings.country === 'IN' ? '10-digit mobile or +code' : 'Phone / Mobile number'}
+                maxLength={20}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-medium rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.customerPhone)}`}
+              />
+              {errors.customerPhone && (
+                <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{errors.customerPhone}</span>
+              )}
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Customer GST No
+              </label>
+              <input
+                type="text"
+                value={formData.customerGstin || ''}
+                onChange={(e) => onChange('customerGstin', e.target.value.toUpperCase())}
+                placeholder="e.g. 32AAAAA0000A1Z5"
+                maxLength={20}
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-mono uppercase font-medium rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
               />
             </div>
 
-            {/* Balance */}
-            <div className="bg-white text-[#222222] rounded-xl p-3.5 border-2 border-[#222222] text-center sm:text-right shadow-sm">
-              <span className="text-[10px] uppercase font-black tracking-widest block text-[#222222]">
-                Net Balance Due
-              </span>
-              <div className="text-2xl sm:text-3xl font-black font-mono mt-0.5 tracking-tight text-[#222222]">
-                {formatCurrency(formData.balance !== undefined ? formData.balance : formData.totalAmount || 0)}
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                Billing / Site Address
+              </label>
+              <input
+                type="text"
+                value={formData.customerAddress || ''}
+                onChange={(e) => onChange('customerAddress', e.target.value)}
+                placeholder="Customer address..."
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border ${INPUT_BASE} ${INPUT_NORMAL}`}
+              />
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* SECTION C: LINE ITEMS TABLE */}
+        <div className="p-5 sm:p-6 bg-white dark:bg-[#111827] border-b border-[#EEEEEE] dark:border-[#1F2937]">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#222222] dark:bg-[#F3F4F6]"></span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222] dark:text-white">
+                Section C — Items & Pricing
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onAddItem}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8F9FA] dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-white text-xs font-bold border border-[#E5E5E5] dark:border-[#374151] transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Item</span>
+            </button>
+          </div>
+
+          {errors.items && (
+            <div className="mb-3 text-xs text-[#D94343] font-semibold">{errors.items}</div>
+          )}
+
+          <div className="space-y-2.5">
+            {/* Desktop Table Header */}
+            <div className="hidden sm:grid sm:grid-cols-12 gap-2.5 px-2 text-[10px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF]">
+              <div className="col-span-1 text-center">#</div>
+              <div className="col-span-5 flex items-center gap-1.5">
+                <span>Item / Description *</span>
+                <button
+                  type="button"
+                  onClick={onOpenManageItems}
+                  className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#F8F9FA] dark:bg-[#1F2937] hover:bg-[#111827] dark:hover:bg-white text-[#222222] dark:text-white hover:text-white dark:hover:text-[#111827] border border-[#E5E5E5] dark:border-[#374151] transition-colors"
+                  title="Manage saved items (Add / Edit / Delete)"
+                  aria-label="Manage saved items"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
               </div>
-              <span className="text-[10px] font-semibold text-[#666666]">
-                Payable on completion
-              </span>
+              <div className="col-span-2">Qty *</div>
+              <div className="col-span-2">Price ({currencySymbol}) *</div>
+              <div className="col-span-2 text-right pr-8">Total ({currencySymbol})</div>
             </div>
 
+            {items.map((item, idx) => {
+              const rowErr = errors.itemRows?.[idx] || {};
+              const searchQuery = String(item.description || '').trim().toLowerCase();
+              const filteredCatalog = catalogItems.filter((ci) =>
+                !searchQuery || ci.name.toLowerCase().includes(searchQuery)
+              );
+
+              return (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start p-3 sm:p-2 rounded-xl border border-[#E5E5E5] dark:border-[#1F2937] bg-[#F8F9FA]/60 dark:bg-[#0F172A]"
+                >
+                  {/* Row Number */}
+                  <div className="hidden sm:flex col-span-1 h-9 items-center justify-center text-xs font-mono font-bold text-[#666666] dark:text-[#9CA3AF]">
+                    {idx + 1}
+                  </div>
+
+                  {/* Description with saved items quick picker */}
+                  <div className="sm:col-span-5 relative">
+                    <div className="sm:hidden flex items-center justify-between mb-1">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF]">
+                        Item #{idx + 1} Description <span className="text-[#D94343]">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={onOpenManageItems}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-[#1F2937] text-[#222222] dark:text-white border border-[#E5E5E5] dark:border-[#374151] text-[10px] font-bold"
+                        title="Manage saved items (Add / Edit / Delete)"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Manage</span>
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={item.description || ''}
+                        onFocus={() => catalogItems.length > 0 && setOpenDropdownIdx(idx)}
+                        onBlur={() => setTimeout(() => setOpenDropdownIdx((cur) => (cur === idx ? null : cur)), 160)}
+                        onChange={(e) => {
+                          onItemChange(idx, 'description', e.target.value);
+                          if (catalogItems.length > 0) setOpenDropdownIdx(idx);
+                        }}
+                        placeholder="Type or select saved item..."
+                        className={`w-full pl-3 ${catalogItems.length > 0 ? 'pr-8' : 'pr-3'} py-2 text-xs sm:text-sm font-medium rounded-lg border ${INPUT_BASE} ${getInputBorderClass(rowErr.description)}`}
+                      />
+                      {catalogItems.length > 0 && (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setOpenDropdownIdx((cur) => (cur === idx ? null : idx));
+                          }}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#666666] dark:text-[#9CA3AF] hover:text-[#222222] dark:hover:text-white"
+                          title="Choose from saved items"
+                          tabIndex={-1}
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {openDropdownIdx === idx && filteredCatalog.length > 0 && (
+                      <div className="absolute left-0 right-0 mt-1 z-30 max-h-48 overflow-y-auto rounded-xl border border-[#E5E5E5] dark:border-[#374151] bg-white dark:bg-[#1F2937] shadow-lg divide-y divide-[#EEEEEE] dark:divide-[#374151]">
+                        {filteredCatalog.map((ci) => (
+                          <button
+                            key={ci._id}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              onSelectCatalogItem?.(idx, ci);
+                              setOpenDropdownIdx(null);
+                            }}
+                            className="w-full px-3 py-2 text-left hover:bg-[#F5F5F5] dark:hover:bg-[#374151] flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="font-semibold text-[#222222] dark:text-white truncate">{ci.name}</span>
+                            <span className="font-mono text-[11px] text-[#666666] dark:text-[#D1D5DB] shrink-0">
+                              {formatCurrency(ci.defaultPrice || 0, settings)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {rowErr.description && (
+                      <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{rowErr.description}</span>
+                    )}
+                  </div>
+
+                  {/* Quantity */}
+                  <div className="grid grid-cols-2 sm:contents gap-2">
+                    <div className="sm:col-span-2">
+                      <label className="sm:hidden text-[10px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                        Qty <span className="text-[#D94343]">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="0.001"
+                        step="any"
+                        value={item.quantity !== undefined ? item.quantity : ''}
+                        onChange={(e) => onItemChange(idx, 'quantity', e.target.value)}
+                        placeholder="1"
+                        className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(rowErr.quantity)}`}
+                      />
+                      {rowErr.quantity && (
+                        <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{rowErr.quantity}</span>
+                      )}
+                    </div>
+
+                    {/* Unit Price */}
+                    <div className="sm:col-span-2">
+                      <label className="sm:hidden text-[10px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                        Price ({currencySymbol}) <span className="text-[#D94343]">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={item.unitPrice !== undefined ? item.unitPrice : ''}
+                        onChange={(e) => onItemChange(idx, 'unitPrice', e.target.value)}
+                        placeholder="0.00"
+                        className={`w-full px-2.5 py-2 text-xs sm:text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(rowErr.unitPrice)}`}
+                      />
+                      {rowErr.unitPrice && (
+                        <span className="text-[10px] text-[#D94343] font-semibold mt-0.5 block">{rowErr.unitPrice}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Line Total & Remove */}
+                  <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2 h-9">
+                    <span className="sm:hidden text-[10px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF]">
+                      Line Total:
+                    </span>
+                    <span className="text-xs sm:text-sm font-mono font-bold text-[#222222] dark:text-white">
+                      {formatCurrency(item.total || 0, settings)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(idx)}
+                      disabled={items.length <= 1}
+                      className="p-1.5 rounded-lg text-[#666666] dark:text-[#9CA3AF] hover:text-[#D94343] hover:bg-white dark:hover:bg-[#1F2937] border border-transparent hover:border-[#E5E5E5] dark:hover:border-[#374151] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      title={items.length <= 1 ? 'At least one item required' : 'Remove item'}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* ============================================================== */}
-        {/* SECTION G: SIGNATURES                                          */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 bg-white">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            
-            <div className="bg-white border border-[#E5E5E5] rounded-xl p-4">
-              <SignaturePad
-                label="Guest Signature"
-                value={formData.guestSignature}
-                onChange={(sig) => handleChange('guestSignature', sig)}
-              />
+        {/* SECTION D: PAYMENT & TAX SUMMARY */}
+        <div className="bg-white dark:bg-[#111827] text-[#222222] dark:text-[#F3F4F6] p-5 sm:p-6 border-b border-[#EEEEEE] dark:border-[#1F2937]">
+          <div className="flex items-center gap-2 mb-3.5">
+            <span className="w-2 h-2 rounded-full bg-[#222222] dark:bg-[#F3F4F6]"></span>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222] dark:text-white">
+              Section D — Summary & Payment
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+            {/* Adjustments: Tax %, Discount, Paid/Advance */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {showTaxField && (
+                <div className="bg-[#F8F9FA] dark:bg-[#0F172A] rounded-xl p-3 border border-[#E5E5E5] dark:border-[#1F2937]">
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                    Tax / GST (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="any"
+                    value={formData.taxPercent !== undefined ? formData.taxPercent : ''}
+                    onChange={(e) => onChange('taxPercent', e.target.value)}
+                    placeholder="0"
+                    className={`w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.taxPercent)}`}
+                  />
+                </div>
+              )}
+
+              {showDiscountField && (
+                <div className="bg-[#F8F9FA] dark:bg-[#0F172A] rounded-xl p-3 border border-[#E5E5E5] dark:border-[#1F2937]">
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                    Discount ({currencySymbol})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={formData.discount !== undefined ? formData.discount : ''}
+                    onChange={(e) => onChange('discount', e.target.value)}
+                    placeholder="0.00"
+                    className={`w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.discount)}`}
+                  />
+                </div>
+              )}
+
+              {showAdvanceField && (
+                <div className="bg-[#F8F9FA] dark:bg-[#0F172A] rounded-xl p-3 border border-[#E5E5E5] dark:border-[#1F2937]">
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1">
+                    Paid / Advance ({currencySymbol})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={formData.advance !== undefined ? formData.advance : ''}
+                    onChange={(e) => onChange('advance', e.target.value)}
+                    placeholder="0.00"
+                    className={`w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border ${INPUT_BASE} ${getInputBorderClass(errors.advance)}`}
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="bg-white border border-[#E5E5E5] rounded-xl p-4">
-              <SignaturePad
-                label="Driver Signature"
-                value={formData.driverSignature}
-                onChange={(sig) => handleChange('driverSignature', sig)}
-              />
+            {/* Totals Breakdown */}
+            <div className="bg-[#F8F9FA] dark:bg-[#0F172A] rounded-xl p-4 border border-[#E5E5E5] dark:border-[#1F2937] space-y-2 text-xs sm:text-sm">
+              <div className="flex items-center justify-between text-[#666666] dark:text-[#9CA3AF]">
+                <span className="font-medium">Subtotal</span>
+                <span className="font-mono font-semibold text-[#222222] dark:text-[#F3F4F6]">
+                  {formatCurrency(formData.subtotal || 0, settings)}
+                </span>
+              </div>
+              {Number(formData.taxAmount) > 0 && (
+                <div className="flex items-center justify-between text-[#666666] dark:text-[#9CA3AF]">
+                  <span className="font-medium">Tax ({formData.taxPercent || 0}%)</span>
+                  <span className="font-mono font-semibold text-[#222222] dark:text-[#F3F4F6]">
+                    +{formatCurrency(formData.taxAmount || 0, settings)}
+                  </span>
+                </div>
+              )}
+              {Number(formData.discount) > 0 && (
+                <div className="flex items-center justify-between text-[#666666] dark:text-[#9CA3AF]">
+                  <span className="font-medium">Discount</span>
+                  <span className="font-mono font-semibold text-[#168653] dark:text-emerald-400">
+                    -{formatCurrency(formData.discount || 0, settings)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between pt-2 border-t border-[#E5E5E5] dark:border-[#374151]">
+                <span className="font-bold text-[#222222] dark:text-white">Grand Total</span>
+                <span className="text-base sm:text-lg font-mono font-black text-[#222222] dark:text-white">
+                  {formatCurrency(formData.totalAmount || 0, settings)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-dashed border-[#E5E5E5] dark:border-[#374151]">
+                <span className="text-xs font-black uppercase tracking-wider text-[#222222] dark:text-white">
+                  Net Balance Due
+                </span>
+                <span className="text-lg sm:text-xl font-mono font-black text-[#222222] dark:text-white">
+                  {formatCurrency(formData.balance !== undefined ? formData.balance : formData.totalAmount || 0, settings)}
+                </span>
+              </div>
             </div>
-
           </div>
         </div>
 
-        {/* ============================================================== */}
-        {/* ACTION TOOLBAR                                                 */}
-        {/* ============================================================== */}
-        <div className="p-4 sm:p-5 bg-white border-t border-[#EEEEEE] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs text-[#666666] font-medium">
+        {/* SECTION E: NOTES & SIGNATURES */}
+        {(showNotes || showSignatures) && (
+        <div className="p-5 sm:p-6 bg-white dark:bg-[#111827] space-y-5">
+          {showNotes && (
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#666666] dark:text-[#9CA3AF] block mb-1.5">
+                Notes / Terms & Conditions (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={formData.notes || ''}
+                onChange={(e) => onChange('notes', e.target.value)}
+                placeholder="Warranty details, bank/UPI payment notes, or remarks..."
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border resize-none ${INPUT_BASE} ${INPUT_NORMAL}`}
+              />
+            </div>
+          )}
+
+          {showSignatures && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="bg-white dark:bg-[#0F172A] border border-[#E5E5E5] dark:border-[#1F2937] rounded-xl p-4">
+                <SignaturePad
+                  label={settings?.customerSignatureLabel || 'Customer Signature'}
+                  value={formData.customerSignature}
+                  onChange={(sig) => onChange('customerSignature', sig)}
+                />
+              </div>
+
+              <div className="bg-white dark:bg-[#0F172A] border border-[#E5E5E5] dark:border-[#1F2937] rounded-xl p-4">
+                <SignaturePad
+                  label={settings?.authorizedSignatureLabel || 'Authorized Signatory'}
+                  value={formData.authorizedSignature}
+                  onChange={(sig) => onChange('authorizedSignature', sig)}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        )}
+
+        {/* ACTION TOOLBAR */}
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#111827] border-t border-[#EEEEEE] dark:border-[#1F2937] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-[#666666] dark:text-[#9CA3AF] font-medium">
             {isEditing ? (
-              <span>Updating record: <strong className="text-[#222222] font-mono font-bold">{formData.voucherNumber}</strong></span>
+              <span>Updating invoice: <strong className="text-[#222222] dark:text-white font-mono font-bold">{formData.invoiceNumber}</strong></span>
             ) : (
-              <span>New corporate voucher draft</span>
+              <span>New invoice draft • {items.length} item{items.length === 1 ? '' : 's'}</span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
-            {/* Outline Button: Reset */}
             <button
               type="button"
               onClick={onReset}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F5F5] text-[#666666] hover:text-[#222222] text-xs font-semibold border border-[#E5E5E5] transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#666666] dark:text-[#9CA3AF] hover:text-[#222222] dark:hover:text-white text-xs font-semibold border border-[#E5E5E5] dark:border-[#374151] transition-colors flex items-center gap-1.5"
               title="Reset form"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
 
-            {/* Outline Button: Preview */}
             <button
               type="button"
               onClick={onPreview}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F5F5] text-[#222222] text-xs font-bold border border-[#E5E5E5] transition-colors flex items-center gap-1.5 shadow-sm"
-              title="View formatted voucher"
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-[#F3F4F6] text-xs font-bold border border-[#E5E5E5] dark:border-[#374151] transition-colors flex items-center gap-1.5 shadow-sm"
+              title="View formatted invoice"
             >
-              <Eye className="w-3.5 h-3.5 text-[#222222]" />
+              <Eye className="w-3.5 h-3.5" />
               <span>Preview</span>
             </button>
 
-            {/* Button: Print */}
             <button
               type="button"
               onClick={onPrint}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F5F5] text-[#222222] text-xs font-bold border border-[#E5E5E5] transition-colors flex items-center gap-1.5 shadow-sm"
-              title="Print voucher"
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-[#F3F4F6] text-xs font-bold border border-[#E5E5E5] dark:border-[#374151] transition-colors flex items-center gap-1.5 shadow-sm"
+              title="Print invoice"
             >
-              <Printer className="w-3.5 h-3.5 text-[#222222]" />
+              <Printer className="w-3.5 h-3.5" />
               <span>Print</span>
             </button>
 
-            {/* Button: PDF */}
             <button
               type="button"
               onClick={onDownloadPDF}
               disabled={isGeneratingPDF}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F5F5] text-[#222222] text-xs font-bold border border-[#E5E5E5] transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-[#F3F4F6] text-xs font-bold border border-[#E5E5E5] dark:border-[#374151] transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               title="Download PDF"
             >
               {isGeneratingPDF ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#222222] animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Download className="w-3.5 h-3.5 text-[#222222]" />
+                <Download className="w-3.5 h-3.5" />
               )}
               <span>{isGeneratingPDF ? 'Generating...' : 'PDF'}</span>
             </button>
 
-            {/* Primary Action Button: Save / Update (Crisp white background, strong border and bold font) */}
             <button
               type="button"
               onClick={onSave}
               disabled={isSaving}
-              className="px-5 py-2 rounded-xl bg-white hover:bg-[#F5F5F5] text-[#222222] text-xs font-black border-2 border-[#222222] shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2 rounded-xl bg-white dark:bg-[#1F2937] hover:bg-[#F5F5F5] dark:hover:bg-[#374151] text-[#222222] dark:text-white text-xs font-black border-2 border-[#222222] dark:border-[#E5E7EB] shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50"
             >
-              <Save className="w-4 h-4 text-[#222222]" />
-              <span>{isSaving ? 'Saving...' : isEditing ? 'Update Voucher' : 'Save Voucher'}</span>
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? 'Saving...' : isEditing ? 'Update Invoice' : 'Save Invoice'}</span>
             </button>
           </div>
         </div>

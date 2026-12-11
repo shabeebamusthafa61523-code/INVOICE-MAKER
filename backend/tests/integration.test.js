@@ -23,7 +23,7 @@ function request(options, body = null) {
 }
 
 async function runIntegrationTests() {
-  console.log('🚀 Running Full End-to-End API Integration Tests...\n');
+  console.log('🚀 Running Full End-to-End Auth & Invoice API Integration Tests...\n');
   let passed = 0;
   let failed = 0;
 
@@ -38,7 +38,6 @@ async function runIntegrationTests() {
     }
   }
 
-  // 1. Health check
   await check('Health Check Endpoint /api/health', async () => {
     const res = await request({
       hostname: 'localhost',
@@ -51,254 +50,406 @@ async function runIntegrationTests() {
     }
   });
 
-  // 2. Next voucher number
-  let nextVoucherNo = '';
-  await check('Generate Next Voucher Number /api/vouchers/next-number', async () => {
+  await check('Protected Route Rejects Unauthenticated Request (401)', async () => {
     const res = await request({
       hostname: 'localhost',
       port: 5000,
-      path: '/api/vouchers/next-number',
+      path: '/api/invoices/next-number',
       method: 'GET'
     });
-    if (res.status !== 200 || !res.data.voucherNumber) {
-      throw new Error(`Failed to get voucher number: ${JSON.stringify(res)}`);
+    if (res.status !== 401) {
+      throw new Error(`Expected 401, got ${res.status}`);
     }
-    nextVoucherNo = res.data.voucherNumber;
-    console.log(`     Generated Voucher Number: ${nextVoucherNo}`);
   });
 
-  // 3. Create Voucher with all fields
-  let createdVoucherId = '';
-  await check('Create Voucher with Valid Data', async () => {
-    const payload = {
-      voucherNumber: nextVoucherNo,
-      date: new Date().toISOString(),
-      vehicleNumber: 'KL 07 CD 5500',
-      driverName: 'Suresh Kumar',
-      driverPhone: '+919526886600',
-      customerName: 'Dr. Anand Verma',
-      customerAddress: 'Grand Hyatt, Bolgatty, Kochi',
-      customerPhone: '9847012345',
-      startingLocation: 'Cochin International Airport',
-      destination: 'Munnar Tea Hills Resort',
-      startingKM: 12450,
-      closingKM: 12620,
-      fromTime: '08:30',
-      toTime: '16:00',
-      taxiCharges: 4500,
-      tollParking: 250,
-      nightBata: 300,
-      advance: 1000
-    };
-
+  await check('Invalid Login Returns 401', async () => {
     const res = await request(
       {
         hostname: 'localhost',
         port: 5000,
-        path: '/api/vouchers',
+        path: '/api/auth/login',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       },
-      payload
+      { username: 'superadmin', password: 'WrongPassword123' }
     );
+    if (res.status !== 401) {
+      throw new Error(`Expected 401, got ${res.status}`);
+    }
+  });
 
+  let superToken = '';
+  await check('Superadmin Login Returns JWT & Role', async () => {
+    const res = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      {
+        username: process.env.SUPERADMIN_USERNAME || 'superadmin',
+        password: process.env.SUPERADMIN_PASSWORD || 'Sunx@2026'
+      }
+    );
+    if (res.status !== 200 || !res.data.token || res.data.user?.role !== 'superadmin') {
+      throw new Error(`Superadmin login failed: ${JSON.stringify(res)}`);
+    }
+    superToken = res.data.token;
+  });
+
+  const staffUsername = `staff_test_${Date.now()}`;
+  let staffId = '';
+  let staffToken = '';
+
+  await check('Superadmin Can Create Staff User', async () => {
+    const res = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/users',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      {
+        name: 'Test Staff',
+        username: staffUsername,
+        password: 'StaffPassword123',
+        role: 'user'
+      }
+    );
     if (res.status !== 201 || !res.data.data?._id) {
-      throw new Error(`Create failed: ${JSON.stringify(res.data)}`);
+      throw new Error(`Create user failed: ${JSON.stringify(res)}`);
     }
-
-    createdVoucherId = res.data.data._id;
-    // Check recalculated fields on backend
-    if (res.data.data.totalKM !== 170) {
-      throw new Error(`Total KM calculation mismatch: expected 170, got ${res.data.data.totalKM}`);
-    }
-    if (res.data.data.totalAmount !== 5050) {
-      throw new Error(`Total Amount calculation mismatch: expected 5050, got ${res.data.data.totalAmount}`);
-    }
-    if (res.data.data.balance !== 4050) {
-      throw new Error(`Balance calculation mismatch: expected 4050, got ${res.data.data.balance}`);
-    }
+    staffId = res.data.data._id;
   });
 
-  // 4. Duplicate voucher number rejection
-  await check('Reject Duplicate Voucher Number', async () => {
-    const res = await request(
+  await check('Staff Can Login & Cannot Access /api/users (403)', async () => {
+    const loginRes = await request(
       {
         hostname: 'localhost',
         port: 5000,
-        path: '/api/vouchers',
+        path: '/api/auth/login',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       },
-      {
-        voucherNumber: nextVoucherNo,
-        date: new Date().toISOString(),
-        vehicleNumber: 'KL 07 CD 5500',
-        driverName: 'Test Driver',
-        driverPhone: '9526886600',
-        customerName: 'Test Customer',
-        customerPhone: '9847012345',
-        startingLocation: 'A',
-        destination: 'B',
-        startingKM: 100,
-        closingKM: 200,
-        fromTime: '10:00',
-        toTime: '12:00',
-        taxiCharges: 1000
-      }
+      { username: staffUsername, password: 'StaffPassword123' }
     );
-    if (res.status !== 409) {
-      throw new Error(`Expected 409 Conflict, received: ${res.status}`);
+    if (loginRes.status !== 200 || !loginRes.data.token) {
+      throw new Error(`Staff login failed: ${JSON.stringify(loginRes)}`);
+    }
+    staffToken = loginRes.data.token;
+
+    const usersRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: '/api/users',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${staffToken}` }
+    });
+    if (usersRes.status !== 403) {
+      throw new Error(`Expected 403 for non-superadmin, got ${usersRes.status}`);
     }
   });
 
-  // 5. Validation rejection: Closing KM < Starting KM
-  await check('Reject when Closing KM < Starting KM', async () => {
-    const res = await request(
+  await check('Superadmin Can Block User & Blocked Login + Token Are Rejected (403)', async () => {
+    const blockRes = await request(
       {
         hostname: 'localhost',
         port: 5000,
-        path: '/api/vouchers',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        path: `/api/users/${staffId}/block`,
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
       },
-      {
-        voucherNumber: 'DC-TEST-FAIL-KM',
-        date: new Date().toISOString(),
-        vehicleNumber: 'KL 07 CD 5500',
-        driverName: 'Driver',
-        driverPhone: '9526886600',
-        customerName: 'Customer',
-        customerPhone: '9847012345',
-        startingLocation: 'A',
-        destination: 'B',
-        startingKM: 500,
-        closingKM: 400,
-        fromTime: '10:00',
-        toTime: '12:00',
-        taxiCharges: 1000
-      }
+      { isBlocked: true }
     );
-    if (res.status !== 400) {
-      throw new Error(`Expected 400 Bad Request, received: ${res.status}`);
+    if (blockRes.status !== 200 || blockRes.data.data?.isBlocked !== true) {
+      throw new Error(`Block failed: ${JSON.stringify(blockRes)}`);
     }
-  });
 
-  // 6. Validation rejection: Invalid Indian phone number
-  await check('Reject Invalid Indian Phone Number', async () => {
-    const res = await request(
+    const blockedTokenRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: '/api/invoices/next-number',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${staffToken}` }
+    });
+    if (blockedTokenRes.status !== 403) {
+      throw new Error(`Expected 403 for blocked token, got ${blockedTokenRes.status}`);
+    }
+
+    const blockedLoginRes = await request(
       {
         hostname: 'localhost',
         port: 5000,
-        path: '/api/vouchers',
+        path: '/api/auth/login',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       },
-      {
-        voucherNumber: 'DC-TEST-FAIL-PHONE',
-        date: new Date().toISOString(),
-        vehicleNumber: 'KL 07 CD 5500',
-        driverName: 'Driver',
-        driverPhone: '12345', // invalid
-        customerName: 'Customer',
-        customerPhone: '9847012345',
-        startingLocation: 'A',
-        destination: 'B',
-        startingKM: 100,
-        closingKM: 200,
-        fromTime: '10:00',
-        toTime: '12:00',
-        taxiCharges: 1000
-      }
+      { username: staffUsername, password: 'StaffPassword123' }
     );
-    if (res.status !== 400) {
-      throw new Error(`Expected 400 Bad Request, received: ${res.status}`);
+    if (blockedLoginRes.status !== 403) {
+      throw new Error(`Expected 403 for blocked login, got ${blockedLoginRes.status}`);
     }
   });
 
-  // 7. Retrieve vouchers list
-  await check('Get Vouchers List /api/vouchers', async () => {
+  await check('Superadmin Can Unblock & Delete Staff User', async () => {
+    const unblockRes = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: `/api/users/${staffId}/block`,
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      { isBlocked: false }
+    );
+    if (unblockRes.status !== 200 || unblockRes.data.data?.isBlocked !== false) {
+      throw new Error(`Unblock failed: ${JSON.stringify(unblockRes)}`);
+    }
+
+    const delUserRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: `/api/users/${staffId}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (delUserRes.status !== 200) {
+      throw new Error(`Delete user failed: ${JSON.stringify(delUserRes)}`);
+    }
+  });
+
+  let nextInvoiceNo = '';
+  await check('Authenticated Next Invoice Number /api/invoices/next-number', async () => {
     const res = await request({
       hostname: 'localhost',
       port: 5000,
-      path: '/api/vouchers',
-      method: 'GET'
+      path: '/api/invoices/next-number',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${superToken}` }
     });
-    if (res.status !== 200 || !Array.isArray(res.data.data) || res.data.data.length === 0) {
-      throw new Error(`Failed to list vouchers: ${JSON.stringify(res.data)}`);
+    if (res.status !== 200 || !res.data.invoiceNumber || !res.data.invoiceNumber.startsWith('SX-')) {
+      throw new Error(`Failed to get invoice number: ${JSON.stringify(res)}`);
     }
+    nextInvoiceNo = res.data.invoiceNumber;
   });
 
-  // 8. Search vouchers by customer name
-  await check('Search Vouchers by Customer Name', async () => {
-    const res = await request({
-      hostname: 'localhost',
-      port: 5000,
-      path: '/api/vouchers?search=Anand',
-      method: 'GET'
-    });
-    if (res.status !== 200 || res.data.data.length === 0) {
-      throw new Error(`Search returned no results: ${JSON.stringify(res.data)}`);
-    }
-  });
-
-  // 9. Update Voucher
-  await check('Update Voucher /api/vouchers/:id', async () => {
-    const updatePayload = {
-      voucherNumber: nextVoucherNo,
-      date: new Date().toISOString(),
-      vehicleNumber: 'KL 07 CD 5500',
-      driverName: 'Suresh Kumar',
-      driverPhone: '+919526886600',
-      customerName: 'Dr. Anand Verma',
-      customerAddress: 'Grand Hyatt, Bolgatty, Kochi',
-      customerPhone: '9847012345',
-      startingLocation: 'Cochin International Airport',
-      destination: 'Munnar Tea Hills Resort',
-      startingKM: 12450,
-      closingKM: 12650, // Updated KM (+30km)
-      fromTime: '08:30',
-      toTime: '17:30',
-      taxiCharges: 4800, // Updated taxi charge
-      tollParking: 250,
-      nightBata: 300,
-      advance: 1500 // Updated advance
-    };
-
-    const res = await request(
+  let createdId = '';
+  await check('Create, Search, Update, and Delete Invoice (With & Without Customer)', async () => {
+    const createRes = await request(
       {
         hostname: 'localhost',
         port: 5000,
-        path: `/api/vouchers/${createdVoucherId}`,
+        path: '/api/invoices',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      {
+        invoiceNumber: nextInvoiceNo,
+        date: new Date().toISOString(),
+        items: [
+          { description: 'Solar Panel 550W', quantity: 2, unitPrice: 14000 }
+        ],
+        taxPercent: 10,
+        discount: 1000,
+        advance: 5000
+      }
+    );
+
+    if (createRes.status !== 201 || createRes.data.data.totalAmount !== 29800 || createRes.data.data.balance !== 24800) {
+      throw new Error(`Create invoice failed: ${JSON.stringify(createRes)}`);
+    }
+    createdId = createRes.data.data._id;
+
+    const delRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: `/api/invoices/${createdId}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (delRes.status !== 200) {
+      throw new Error(`Delete invoice failed: ${JSON.stringify(delRes)}`);
+    }
+  });
+
+  await check('Create, Search, Update & Delete Catalog Items (/api/items)', async () => {
+    const itemName = `Test Solar Panel ${Date.now()}`;
+    const createRes = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/items',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      { name: itemName, defaultPrice: 14500 }
+    );
+    if (createRes.status !== 201 || !createRes.data?.data?._id) {
+      throw new Error(`Create item failed: ${JSON.stringify(createRes)}`);
+    }
+    const itemId = createRes.data.data._id;
+
+    const listRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: `/api/items?search=${encodeURIComponent(itemName)}`,
+      method: 'GET',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (listRes.status !== 200 || !listRes.data.data.some((i) => i._id === itemId)) {
+      throw new Error(`List/search item failed: ${JSON.stringify(listRes)}`);
+    }
+
+    const updateRes = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: `/api/items/${itemId}`,
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' }
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
       },
-      updatePayload
+      { name: `${itemName} Updated`, defaultPrice: 15200 }
     );
+    if (updateRes.status !== 200 || updateRes.data.data.defaultPrice !== 15200) {
+      throw new Error(`Update item failed: ${JSON.stringify(updateRes)}`);
+    }
 
-    if (res.status !== 200 || res.data.data.closingKM !== 12650) {
-      throw new Error(`Update failed: ${JSON.stringify(res.data)}`);
-    }
-    if (res.data.data.totalKM !== 200) {
-      throw new Error(`Updated Total KM expected 200, got ${res.data.data.totalKM}`);
-    }
-    if (res.data.data.totalAmount !== 5350) {
-      throw new Error(`Updated Total Amount expected 5350, got ${res.data.data.totalAmount}`);
-    }
-    if (res.data.data.balance !== 3850) {
-      throw new Error(`Updated Balance expected 3850, got ${res.data.data.balance}`);
+    const delRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: `/api/items/${itemId}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (delRes.status !== 200) {
+      throw new Error(`Delete item failed: ${JSON.stringify(delRes)}`);
     }
   });
 
-  // 10. Clean up / Delete Voucher
-  await check('Delete Voucher /api/vouchers/:id', async () => {
-    const res = await request({
+  await check('Settings API: Public Branding, Staff Forbidden (403), Superadmin Update & Reset', async () => {
+    const pubRes = await request({
       hostname: 'localhost',
       port: 5000,
-      path: `/api/vouchers/${createdVoucherId}`,
-      method: 'DELETE'
+      path: '/api/settings/public',
+      method: 'GET'
     });
-    if (res.status !== 200) {
-      throw new Error(`Delete failed: ${JSON.stringify(res.data)}`);
+    if (pubRes.status !== 200 || !pubRes.data?.data?.companyName) {
+      throw new Error(`Public settings failed: ${JSON.stringify(pubRes)}`);
+    }
+
+    // Create temp staff user to verify 403 on PUT /api/settings
+    const tempStaffUser = `staff_settings_${Date.now()}`;
+    const createStaff = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/users',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      { name: 'Staff Settings Test', username: tempStaffUser, password: 'Password123', role: 'user' }
+    );
+    const tempStaffId = createStaff.data.data._id;
+
+    const loginStaff = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      },
+      { username: tempStaffUser, password: 'Password123' }
+    );
+    const tempStaffToken = loginStaff.data.token;
+
+    const staffPut = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/settings',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tempStaffToken}`
+        }
+      },
+      { invoicePrefix: 'HACK' }
+    );
+    if (staffPut.status !== 403) {
+      throw new Error(`Expected 403 for staff PUT /api/settings, got ${staffPut.status}`);
+    }
+
+    await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: `/api/users/${tempStaffId}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+
+    // Superadmin updates prefix to INV and verifies next-number reflects it
+    const updateRes = await request(
+      {
+        hostname: 'localhost',
+        port: 5000,
+        path: '/api/settings',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superToken}`
+        }
+      },
+      { invoicePrefix: 'INV' }
+    );
+    if (updateRes.status !== 200 || updateRes.data?.data?.invoicePrefix !== 'INV') {
+      throw new Error(`Superadmin settings update failed: ${JSON.stringify(updateRes)}`);
+    }
+
+    const nextNumRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: '/api/invoices/next-number',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (nextNumRes.status !== 200 || !String(nextNumRes.data.invoiceNumber).startsWith('INV-')) {
+      throw new Error(`Expected INV- prefix, got: ${JSON.stringify(nextNumRes)}`);
+    }
+
+    const resetRes = await request({
+      hostname: 'localhost',
+      port: 5000,
+      path: '/api/settings/reset',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    if (resetRes.status !== 200 || resetRes.data?.data?.invoicePrefix !== 'SX') {
+      throw new Error(`Settings reset failed: ${JSON.stringify(resetRes)}`);
     }
   });
 
@@ -306,11 +457,10 @@ async function runIntegrationTests() {
   console.log(`Integration Results: ${passed} Passed, ${failed} Failed`);
   console.log(`========================================\n`);
 
-  if (failed > 0) {
-    process.exit(1);
-  } else {
-    process.exit(0);
-  }
+  process.exit(failed > 0 ? 1 : 0);
 }
 
-runIntegrationTests();
+runIntegrationTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

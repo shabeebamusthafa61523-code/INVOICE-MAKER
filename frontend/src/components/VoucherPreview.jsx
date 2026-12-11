@@ -1,481 +1,316 @@
 import React from 'react';
-import {
-  Car,
-  User,
-  Phone,
-  Calendar,
-  MapPin,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
-  Navigation,
-  Compass,
-  FileText
-} from 'lucide-react';
 import DestinLogo from './DestinLogo';
 import { formatCurrency } from '../utils/formatters';
-import { extractDriverDetails, extractTripDetails } from '../utils/voucherAdapter';
+import { extractInvoiceSummary } from '../utils/voucherAdapter';
 
-const VoucherPreview = ({ formData = {}, previewRef }) => {
-  const driver = extractDriverDetails(formData);
-  const trip = extractTripDetails(formData);
+const VoucherPreview = ({ formData = {}, previewRef, settings = {} }) => {
+  const summary = extractInvoiceSummary(formData);
 
-  const voucherNumber = formData.voucherNumber || '—';
-  const journeyDate = trip.journeyDate || '—';
-  const vehicleNumber = trip.vehicleNumber || '—';
-  const vehicleDetails = trip.vehicleDetails || 'Corporate Cab';
+  const companyName = settings?.companyName || 'SUN X ENERGY SOLUTIONS';
+  const addressLine1 = settings?.addressLine1 ?? 'CHANGARAMKULAM, NANNAMMUKKU';
+  const addressLine2 = settings?.addressLine2 ?? 'P.O MALAPPURAM, KERALA-679575';
+  const phone = settings?.phone ?? '9846458514';
+  const email = settings?.email || '';
+  const gstin = summary.companyGstin || settings?.gstin || '';
+  const accentColor = settings?.accentColor || '#111827';
+  const invoiceTitle = settings?.invoiceTitle || 'INVOICE';
+  const defaultNotes =
+    settings?.defaultNotes || `Thank you for choosing ${companyName}.`;
+  const customerSigLabel = settings?.customerSignatureLabel || 'Customer Signature';
+  const authorizedSigLabel = settings?.authorizedSignatureLabel || 'Authorized Signatory';
 
-  const taxiCharges = Number(formData.taxiCharges) || 0;
-  const tollParking = Number(formData.tollParking) || 0;
-  const nightBata = Number(formData.nightBata) || 0;
-  const totalAmount = Number(formData.totalAmount) || (taxiCharges + tollParking + nightBata);
+  const showLogo = settings?.showLogo !== false;
+  const showCustomerSection = settings?.showCustomerSection !== false;
+  const showDueDate = settings?.showDueDate !== false;
+  const showNotes = settings?.showNotes !== false;
+  const showSignatures = settings?.showSignatures !== false;
+
+  const subtotal = Number(formData.subtotal) || 0;
+  const taxPercent = Number(formData.taxPercent) || 0;
+  const taxAmount = Number(formData.taxAmount) || 0;
+  const discount = Number(formData.discount) || 0;
+  const totalAmount = Number(formData.totalAmount) || 0;
   const advance = Number(formData.advance) || 0;
   const balance = formData.balance !== undefined ? Number(formData.balance) : (totalAmount - advance);
 
-  const hasGuestSig = Boolean(
-    formData.guestSignature &&
-    typeof formData.guestSignature === 'string' &&
-    formData.guestSignature.length > 50 &&
-    formData.guestSignature.startsWith('data:image/')
+  const hasCustomerSig = Boolean(
+    formData.customerSignature &&
+      typeof formData.customerSignature === 'string' &&
+      formData.customerSignature.length > 50 &&
+      formData.customerSignature.startsWith('data:image/')
   );
 
-  const hasDriverSig = Boolean(
-    formData.driverSignature &&
-    typeof formData.driverSignature === 'string' &&
-    formData.driverSignature.length > 50 &&
-    formData.driverSignature.startsWith('data:image/')
+  const hasAuthorizedSig = Boolean(
+    formData.authorizedSignature &&
+      typeof formData.authorizedSignature === 'string' &&
+      formData.authorizedSignature.length > 50 &&
+      formData.authorizedSignature.startsWith('data:image/')
   );
+
+  const hasDueDate = showDueDate && summary.dueDate && summary.dueDate !== '—';
+  const addressLines = [addressLine1, addressLine2].filter(Boolean);
 
   return (
     <div className="w-full flex justify-center py-4 px-2 sm:px-4">
       <div
         ref={previewRef}
-        className="voucher-container bg-white w-full max-w-4xl shadow-sm rounded-xl border border-[#E5E5E5] overflow-hidden text-[#222222] print:shadow-none print:border print:border-[#E5E5E5] print:rounded-none"
+        className="voucher-container bg-white w-full max-w-4xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] dark:shadow-2xl rounded-lg border border-[#EAEAEA] dark:border-[#374151] overflow-hidden text-[#111827] print:shadow-none print:border-none print:rounded-none"
       >
-        {/* ============================================================== */}
-        {/* HEADER: Official Logo, Legal Company Name & Registered Address */}
-        {/* ============================================================== */}
-        <div className="bg-white text-[#222222] p-5 sm:p-6 border-b border-[#E5E5E5] print-exact">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            
-            {/* Authentic Brand Asset & Legal Details */}
-            <div className="flex items-start sm:items-center gap-3.5">
-              <div className="shrink-0">
-                <DestinLogo variant="square" className="h-10 sm:h-12 w-auto" />
-              </div>
-              <div>
-                <div className="text-xs font-black tracking-widest text-[#222222] uppercase">
-                  DESTIN PRIVATE LIMITED
-                </div>
-                <div className="text-[11px] font-bold text-[#666666] tracking-wider uppercase mt-0.5">
-                  DESTIN CABS • PREMIUM CORPORATE MOBILITY
-                </div>
-                <p className="text-[10px] text-[#666666] leading-tight mt-1 max-w-md">
-                  Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037
-                </p>
-              </div>
-            </div>
+        {/* Subtle Top Architectural Accent Bar */}
+        <div
+          className="h-1.5 w-full print-exact"
+          style={{ backgroundColor: accentColor }}
+        />
 
-            {/* Document Title & Contact */}
-            <div className="text-left sm:text-right flex flex-col sm:items-end shrink-0">
-              <div className="inline-block bg-[#F8F9FA] text-[#222222] border border-[#E5E5E5] px-3.5 py-1 rounded font-black text-sm sm:text-base tracking-wider uppercase shadow-sm">
-                TRIP VOUCHER
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[#222222] font-bold">
-                <Phone className="w-3.5 h-3.5 text-[#222222]" />
-                <span>+91 95268 86600</span>
-              </div>
-              <div className="flex items-center gap-2 text-[9px] text-[#666666] font-semibold tracking-wider mt-0.5">
-                <span>SAFE</span>
-                <span>•</span>
-                <span>COMFORTABLE</span>
-                <span>•</span>
-                <span>ON TIME</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        {/* ============================================================== */}
-        {/* METADATA STRIP: Voucher No, Date, Vehicle, Driver Details     */}
-        {/* ============================================================== */}
-        <div className="bg-[#F8F9FA] border-b border-[#E5E5E5] p-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            
-            {/* Voucher Number */}
-            <div className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block">
-                Voucher Number
-              </span>
-              <span className="text-sm font-mono font-bold text-[#222222] block mt-0.5">
-                {voucherNumber}
-              </span>
-            </div>
-
-            {/* Trip Date */}
-            <div className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block">
-                Journey Date
-              </span>
-              <span className="text-sm font-medium text-[#222222] block mt-0.5">
-                {journeyDate}
-              </span>
-            </div>
-
-            {/* Vehicle Number */}
-            <div className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block">
-                Vehicle Details
-              </span>
-              <span className="text-sm font-mono font-bold uppercase text-[#222222] block mt-0.5">
-                {vehicleNumber}
-              </span>
-              <span className="text-[10px] text-[#666666] block mt-0.5">
-                {vehicleDetails}
-              </span>
-            </div>
-
-            {/* Driver Name & Contact (Full wrapping, zero truncation) */}
-            <div className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block">
-                Driver Name & Contact
-              </span>
-              <span className="text-sm font-semibold text-[#222222] block mt-0.5 break-words">
-                {driver.name || '—'}
-              </span>
-              {driver.phone ? (
-                <span className="text-xs font-mono font-medium text-[#666666] block mt-0.5 flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-[#222222] shrink-0" />
-                  <span>{driver.phone}</span>
-                </span>
-              ) : (
-                <span className="text-[11px] text-[#666666] block mt-0.5 italic">
-                  Contact not provided
-                </span>
-              )}
-            </div>
-
-          </div>
-        </div>
-
-        {/* ============================================================== */}
-        {/* TWO-COLUMN DETAILS: Passenger Info & Trip Overview             */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 border-b border-[#E5E5E5] bg-white">
-          
-          {/* Passenger / Customer Details */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#EEEEEE]">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                  Passenger Details
-                </h3>
-                <span className="text-[10px] text-[#666666] font-medium">Customer Information</span>
-              </div>
-
+        <div className="p-7 sm:p-10 min-h-[1110px] flex flex-col justify-between gap-10">
+          <div className="space-y-8">
+            {/* 1. HEADER */}
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-6 pb-7 border-b border-[#EAEAEA]">
               <div className="space-y-3">
+                {showLogo && (
+                  <DestinLogo variant="square" settings={settings} className="h-11 sm:h-12 w-auto" />
+                )}
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#666666] block">Passenger Name</span>
-                  <p className="text-sm font-bold text-[#222222] break-words">{trip.passengerName}</p>
-                </div>
-
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#666666] block">Contact Number</span>
-                  <p className="text-xs font-mono font-medium text-[#222222]">{trip.passengerPhone}</p>
-                </div>
-
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#666666] block">Billing / Destination Address</span>
-                  <p className="text-xs text-[#222222] whitespace-pre-wrap leading-relaxed break-words">
-                    {trip.passengerAddress || 'Direct Passenger Dispatch'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Trip Details & Operational Specifications */}
-          <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#EEEEEE]">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                  Trip Details
-                </h3>
-                <span className="text-[10px] bg-[#F8F9FA] px-2 py-0.5 rounded border border-[#E5E5E5] font-bold text-[#222222]">
-                  {trip.tripType}
-                </span>
-              </div>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between py-1 border-b border-[#EEEEEE]">
-                  <span className="text-[#666666]">Journey Date</span>
-                  <span className="font-semibold text-[#222222]">{journeyDate}</span>
-                </div>
-
-                <div className="flex items-center justify-between py-1 border-b border-[#EEEEEE]">
-                  <span className="text-[#666666]">Engagement Hours</span>
-                  <span className="font-medium text-[#222222] flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#222222]" />
-                    <span>{trip.pickupTime} to {trip.dropTime}</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-1 border-b border-[#EEEEEE]">
-                  <span className="text-[#666666]">Total Trip Duration</span>
-                  <span className="font-bold text-[#222222] bg-[#F8F9FA] px-2 py-0.5 rounded border border-[#E5E5E5]">
-                    {trip.duration}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-[#666666]">Vehicle Assigned</span>
-                  <span className="font-mono font-bold text-[#222222] uppercase">
-                    {vehicleNumber}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {/* ============================================================== */}
-        {/* DEDICATED JOURNEY ROUTE & KILOMETER TRAVEL LOG SECTION          */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 border-b border-[#E5E5E5] bg-white">
-          <div className="border border-[#E5E5E5] rounded-xl overflow-hidden bg-white">
-            
-            {/* Section Header */}
-            <div className="bg-[#F8F9FA] px-4 py-2.5 border-b border-[#E5E5E5] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#222222]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                  Journey Route & Kilometer Log
-                </h3>
-              </div>
-              <span className="text-[10px] text-[#666666] font-semibold">Official Route Dispatch</span>
-            </div>
-
-            <div className="p-4 sm:p-5 space-y-4">
-              
-              {/* Route Waypoints (Full Wrapping, No Clipping) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                {/* Pickup / Starting Location */}
-                <div className="bg-[#F8F9FA] p-3.5 rounded-lg border border-[#E5E5E5]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#666666] mb-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#222222] shrink-0" />
-                    <span>Pickup / Starting Location</span>
+                  <div className="text-[11px] font-bold tracking-[0.16em] text-[#111827] uppercase">
+                    {companyName}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-[#222222] break-words leading-relaxed pl-5">
-                    {trip.pickupLocation}
-                  </p>
-                </div>
-
-                {/* Destination / Drop Location */}
-                <div className="bg-[#F8F9FA] p-3.5 rounded-lg border border-[#E5E5E5]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#666666] mb-1">
-                    <Navigation className="w-3.5 h-3.5 text-[#222222] shrink-0" />
-                    <span>Destination / Drop Location</span>
+                  {addressLines.length > 0 && (
+                    <p className="text-[11px] text-[#6B7280] leading-relaxed mt-1">
+                      {addressLines.map((line, i) => (
+                        <React.Fragment key={i}>
+                          {line}
+                          {i < addressLines.length - 1 && <br />}
+                        </React.Fragment>
+                      ))}
+                    </p>
+                  )}
+                  <div className="text-[11px] font-semibold text-[#111827] mt-1 tracking-wide space-y-0.5">
+                    {phone && <div>MOB: {phone}</div>}
+                    {email && <div className="font-normal text-[#6B7280]">{email}</div>}
+                    {gstin && <div className="font-mono text-[10px] text-[#374151]">GST NO: {gstin}</div>}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-[#222222] break-words leading-relaxed pl-5">
-                    {trip.dropLocation}
-                  </p>
                 </div>
-
               </div>
 
-              {/* Intermediate Stops (If Available) */}
-              {trip.intermediateStops && trip.intermediateStops.length > 0 && (
-                <div className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#666666] block mb-1.5">
-                    Intermediate Stops / Via Route
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {trip.intermediateStops.map((stop, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2.5 py-1 rounded bg-[#F8F9FA] border border-[#E5E5E5] text-xs font-medium text-[#222222] flex items-center gap-1"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#222222]"></span>
-                        <span>{stop}</span>
+              <div className="text-left sm:text-right sm:pt-1 space-y-2">
+                <div className="text-2xl sm:text-3xl font-light tracking-[0.22em] text-[#111827] uppercase">
+                  {invoiceTitle}
+                </div>
+                <div className="font-mono text-sm font-bold text-[#111827] tracking-wider">
+                  {summary.invoiceNumber}
+                </div>
+                <div className="pt-1 space-y-1 text-xs">
+                  <div className="font-semibold text-[#111827] tabular-nums">
+                    {summary.invoiceDate}
+                  </div>
+                  {hasDueDate && (
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mr-2">
+                        Due Date
                       </span>
-                    ))}
+                      <span className="font-semibold text-[#111827] tabular-nums">
+                        {summary.dueDate}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. OPTIONAL BILL TO */}
+            {showCustomerSection && summary.hasCustomerDetails && (
+              <div className="space-y-1.5 pb-2">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                  Bill To
+                </div>
+                {summary.customerName && (
+                  <div className="text-base font-bold text-[#111827] tracking-tight break-words">
+                    {summary.customerName}
+                  </div>
+                )}
+                {summary.customerPhone && (
+                  <div className="text-xs font-mono text-[#374151]">
+                    {summary.customerPhone}
+                  </div>
+                )}
+                {summary.customerGstin && (
+                  <div className="text-xs font-mono font-semibold text-[#374151]">
+                    GST NO: {summary.customerGstin}
+                  </div>
+                )}
+                {summary.customerAddress && (
+                  <p className="text-xs text-[#6B7280] leading-relaxed max-w-md break-words">
+                    {summary.customerAddress}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* 3. LINE ITEMS TABLE */}
+            <div>
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-y border-[#111827] text-[10px] font-bold uppercase tracking-[0.15em] text-[#111827]">
+                    <th className="py-3 pr-3 w-10">#</th>
+                    <th className="py-3 px-2">Items</th>
+                    <th className="py-3 px-3 w-20 text-right">Qty</th>
+                    <th className="py-3 px-3 w-28 text-right">Price</th>
+                    <th className="py-3 pl-3 w-32 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0F0F0] text-xs sm:text-[13px]">
+                  {summary.items.length > 0 ? (
+                    summary.items.map((item, index) => (
+                      <tr key={index}>
+                        <td className="py-3.5 pr-3 font-mono text-[11px] text-[#9CA3AF] align-top">
+                          {String(index + 1).padStart(2, '0')}
+                        </td>
+                        <td className="py-3.5 px-2 font-medium text-[#111827] break-words align-top">
+                          {item.description || '—'}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-[#374151] align-top">
+                          {item.quantity}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-[#374151] align-top">
+                          {formatCurrency(item.unitPrice, settings)}
+                        </td>
+                        <td className="py-3.5 pl-3 text-right font-mono tabular-nums font-semibold text-[#111827] align-top">
+                          {formatCurrency(item.total, settings)}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-[#9CA3AF] text-xs italic">
+                        No line items added
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 4. NOTES & FINANCIAL SUMMARY */}
+            <div className="mt-8 pt-6 border-t border-[#EAEAEA] grid grid-cols-1 sm:grid-cols-12 gap-8 items-start">
+              <div className="sm:col-span-6 pt-2">
+                {showNotes && (
+                  <>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF] mb-1.5">
+                      Notes
+                    </div>
+                    <p className="text-xs text-[#6B7280] leading-relaxed whitespace-pre-line">
+                      {formData.notes && formData.notes.trim()
+                        ? formData.notes
+                        : defaultNotes}
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="sm:col-span-6 flex sm:justify-end">
+                <div className="w-full sm:max-w-[280px] space-y-2.5 pt-2 text-xs">
+                  <div className="flex justify-between text-[#6B7280]">
+                    <span>Subtotal</span>
+                    <span className="font-mono tabular-nums font-medium text-[#111827]">
+                      {formatCurrency(subtotal, settings)}
+                    </span>
+                  </div>
+
+                  {taxAmount > 0 && (
+                    <div className="flex justify-between text-[#6B7280]">
+                      <span>Tax ({taxPercent}%)</span>
+                      <span className="font-mono tabular-nums font-medium text-[#111827]">
+                        +{formatCurrency(taxAmount, settings)}
+                      </span>
+                    </div>
+                  )}
+
+                  {discount > 0 && (
+                    <div className="flex justify-between text-[#6B7280]">
+                      <span>Discount</span>
+                      <span className="font-mono tabular-nums font-medium text-[#168653]">
+                        -{formatCurrency(discount, settings)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between pt-2.5 border-t border-[#EAEAEA]">
+                    <span className="font-semibold text-[#111827]">Total</span>
+                    <span className="font-mono tabular-nums font-bold text-sm text-[#111827]">
+                      {formatCurrency(totalAmount, settings)}
+                    </span>
+                  </div>
+
+                  {advance > 0 && (
+                    <div className="flex justify-between text-[#6B7280]">
+                      <span>Paid / Advance</span>
+                      <span className="font-mono tabular-nums font-medium text-[#111827]">
+                        -{formatCurrency(advance, settings)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-baseline pt-3 border-t-2 border-[#111827]">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#111827]">
+                      Balance Due
+                    </span>
+                    <span className="font-mono tabular-nums font-bold text-lg text-[#111827]">
+                      {formatCurrency(balance, settings)}
+                    </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 5. BOTTOM ANCHORED: SIGNATURES & FOOTER */}
+          <div className="mt-auto pt-6 space-y-6">
+            {showSignatures && (
+              <div className="grid grid-cols-2 gap-10 sm:gap-16">
+                <div>
+                  <div className="h-14 flex items-end justify-center pb-1.5 border-b border-[#D4D4D8]">
+                    {hasCustomerSig && (
+                      <img
+                        src={formData.customerSignature}
+                        alt={customerSigLabel}
+                        className="max-h-12 max-w-[170px] object-contain"
+                      />
+                    )}
+                  </div>
+                  <div className="pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6B7280] text-center">
+                    {customerSigLabel}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="h-14 flex items-end justify-center pb-1.5 border-b border-[#D4D4D8]">
+                    {hasAuthorizedSig && (
+                      <img
+                        src={formData.authorizedSignature}
+                        alt={authorizedSigLabel}
+                        className="max-h-12 max-w-[170px] object-contain"
+                      />
+                    )}
+                  </div>
+                  <div className="pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6B7280] text-center">
+                    {authorizedSigLabel}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-5 border-t border-[#EAEAEA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[10px] text-[#9CA3AF]">
+              <span>
+                {[companyName, ...addressLines].filter(Boolean).join(' • ')}
+              </span>
+              {phone && (
+                <span className="font-semibold text-[#6B7280] shrink-0">
+                  MOB: {phone}
+                </span>
               )}
-
-              {/* Kilometer Breakdown */}
-              <div className="grid grid-cols-3 gap-3 text-center pt-1">
-                <div className="bg-white p-2.5 rounded-lg border border-[#E5E5E5]">
-                  <span className="text-[10px] font-bold text-[#666666] uppercase tracking-wider block">
-                    Starting KM
-                  </span>
-                  <span className="text-sm font-mono font-bold text-[#222222] block mt-0.5">
-                    {trip.startingKM}
-                  </span>
-                </div>
-
-                <div className="bg-white p-2.5 rounded-lg border border-[#E5E5E5]">
-                  <span className="text-[10px] font-bold text-[#666666] uppercase tracking-wider block">
-                    Closing KM
-                  </span>
-                  <span className="text-sm font-mono font-bold text-[#222222] block mt-0.5">
-                    {trip.closingKM}
-                  </span>
-                </div>
-
-                <div className="bg-[#F8F9FA] p-2.5 rounded-lg border border-[#E5E5E5] print-exact">
-                  <span className="text-[10px] font-bold text-[#666666] uppercase tracking-wider block">
-                    Total KM
-                  </span>
-                  <span className="text-sm sm:text-base font-mono font-black text-[#222222] block mt-0.5">
-                    {trip.totalKM}
-                  </span>
-                </div>
-              </div>
-
             </div>
           </div>
         </div>
-
-        {/* ============================================================== */}
-        {/* CHARGES & FINANCIAL SUMMARY                                    */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 border-b border-[#E5E5E5] bg-white">
-          <div className="border border-[#E5E5E5] rounded-xl overflow-hidden bg-white">
-            <div className="bg-[#F8F9FA] px-4 py-2.5 border-b border-[#E5E5E5] flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#222222]">
-                Itemized Charges & Fare Summary
-              </span>
-              <span className="text-[10px] text-[#666666] font-semibold">All amounts in INR (₹)</span>
-            </div>
-
-            <div className="divide-y divide-[#EEEEEE] text-xs">
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[#666666]">Base Taxi / Hiring Charges</span>
-                <span className="font-mono font-semibold text-[#222222]">
-                  {formatCurrency(taxiCharges)}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[#666666]">Toll Gate & Parking Charges</span>
-                <span className="font-mono font-medium text-[#222222]">
-                  {formatCurrency(tollParking)}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[#666666]">Driver Night Bata / Allowance</span>
-                <span className="font-mono font-medium text-[#222222]">
-                  {formatCurrency(nightBata)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Clean Corporate Total Box */}
-          <div className="mt-4 bg-[#F8F9FA] text-[#222222] rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center border border-[#E5E5E5] print-exact">
-            <div className="text-center sm:text-left">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#666666] block">
-                Total Amount
-              </span>
-              <span className="text-xl sm:text-2xl font-mono font-black text-[#222222] block mt-0.5">
-                {formatCurrency(totalAmount)}
-              </span>
-            </div>
-
-            <div className="text-center sm:text-left sm:border-l sm:border-[#E5E5E5] sm:pl-4">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#666666] block">
-                Advance Paid
-              </span>
-              <span className="text-lg sm:text-xl font-mono font-bold text-[#222222] block mt-0.5">
-                {formatCurrency(advance)}
-              </span>
-            </div>
-
-            <div className="bg-white text-[#222222] p-3 rounded-lg border-2 border-[#222222] text-center sm:text-right shadow-sm">
-              <span className="text-[10px] font-black uppercase tracking-widest block text-[#222222]">
-                Net Balance Due
-              </span>
-              <span className="text-2xl sm:text-3xl font-mono font-black tracking-tight block mt-0.5 text-[#222222]">
-                {formatCurrency(balance)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* ============================================================== */}
-        {/* SIGNATURES SECTION                                             */}
-        {/* ============================================================== */}
-        <div className="p-5 sm:p-6 bg-white border-b border-[#E5E5E5]">
-          <div className="grid grid-cols-2 gap-6">
-            
-            {/* Guest Signature */}
-            <div className="bg-white border border-[#E5E5E5] rounded-xl p-3 text-center">
-              <div className="h-20 flex items-center justify-center">
-                {hasGuestSig ? (
-                  <img
-                    src={formData.guestSignature}
-                    alt="Guest Signature"
-                    className="max-h-full max-w-full object-contain mx-auto"
-                  />
-                ) : (
-                  <div className="text-[11px] text-[#666666] italic">Authorized Guest Signature</div>
-                )}
-              </div>
-              <div className="border-t border-[#EEEEEE] pt-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#222222] block">
-                  Guest Signature
-                </span>
-              </div>
-            </div>
-
-            {/* Driver Signature */}
-            <div className="bg-white border border-[#E5E5E5] rounded-xl p-3 text-center">
-              <div className="h-20 flex items-center justify-center">
-                {hasDriverSig ? (
-                  <img
-                    src={formData.driverSignature}
-                    alt="Driver Signature"
-                    className="max-h-full max-w-full object-contain mx-auto"
-                  />
-                ) : (
-                  <div className="text-[11px] text-[#666666] italic">Driver Signature</div>
-                )}
-              </div>
-              <div className="border-t border-[#EEEEEE] pt-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#222222] block">
-                  Driver Signature
-                </span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        {/* ============================================================== */}
-        {/* CORPORATE FOOTER WITH OFFICIAL REGISTERED ADDRESS              */}
-        {/* ============================================================== */}
-        <div className="bg-white text-[#666666] px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between text-left gap-3 print-exact">
-          <div className="space-y-0.5">
-            <div className="text-[11px] font-bold text-[#222222] tracking-wide">
-              DESTIN CABS • A Division of DESTIN PRIVATE LIMITED
-            </div>
-            <p className="text-[9px] text-[#666666] leading-relaxed max-w-xl">
-              Registered Office: Suite No.1067, 2nd, Kc Arcade, 24/1701, near TV Centre, P.O, CSEZ, Kakkanad, Kochi, Keralam 682037
-            </p>
-            <div className="text-[9px] text-[#222222] font-semibold">
-              Direct Contact: +91 95268 86600 • Safe, Comfortable & On-Time Transportation
-            </div>
-          </div>
-          <div className="text-[10px] font-bold text-[#222222] tracking-wider uppercase shrink-0">
-            OFFICIAL RECEIPT
-          </div>
-        </div>
-
       </div>
     </div>
   );

@@ -10,7 +10,14 @@ const path = require('path');
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const connectDB = require('./src/config/db');
-const voucherRoutes = require('./src/routes/voucherRoutes');
+const seedSuperadmin = require('./src/utils/seedSuperadmin');
+const seedSettings = require('./src/utils/seedSettings');
+const authRoutes = require('./src/routes/authRoutes');
+const userRoutes = require('./src/routes/userRoutes');
+const settingsRoutes = require('./src/routes/settingsRoutes');
+const invoiceRoutes = require('./src/routes/invoiceRoutes');
+const catalogItemRoutes = require('./src/routes/catalogItemRoutes');
+const { protect } = require('./src/middleware/authMiddleware');
 const errorHandler = require('./src/middleware/errorHandler');
 
 // 2. Validate essential environment configuration
@@ -83,10 +90,11 @@ app.use(cors(corsOptions));
 // Handle preflight for all routes
 app.options('*', cors(corsOptions));
 
-// 5. Rate limiting for API write requests
+// 5. Rate limiting for API write requests (skip GET reads)
 const writeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 300,
+  skip: (req) => req.method === 'GET',
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -102,9 +110,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // 7. Base Welcome Endpoint for Web Service Discovery
 app.get('/', (req, res) => {
   res.status(200).json({
-    application: 'DESTIN CABS Trip Voucher Management API',
-    company: 'DESTIN PRIVATE LIMITED',
-    tagline: 'Premium Destination Cab Services',
+    application: 'SUN X ENERGY SOLUTIONS Invoice Management API',
+    company: 'SUN X ENERGY SOLUTIONS',
+    tagline: 'Solar & Energy Billing System',
     healthCheck: '/api/health',
     status: 'online',
     environment: NODE_ENV
@@ -124,8 +132,8 @@ const healthHandler = (req, res) => {
   const statusCode = isDbConnected ? 200 : 503;
 
   res.status(statusCode).json({
-    application: 'DESTIN CABS Trip Voucher Management System',
-    company: 'DESTIN PRIVATE LIMITED',
+    application: 'SUN X ENERGY SOLUTIONS Invoice Management System',
+    company: 'SUN X ENERGY SOLUTIONS',
     status: isDbConnected ? 'healthy' : 'unhealthy',
     api: 'online',
     database: {
@@ -140,9 +148,17 @@ const healthHandler = (req, res) => {
 app.get('/api/health', healthHandler);
 app.get('/health', healthHandler);
 
-// 9. Mount Voucher API routes (Mounted on both /api/vouchers and /vouchers)
-app.use('/api/vouchers', writeLimiter, voucherRoutes);
-app.use('/vouchers', writeLimiter, voucherRoutes);
+// 9. Mount Auth, User Management & Protected Invoice API routes
+app.use('/api/auth', writeLimiter, authRoutes);
+app.use('/api/users', writeLimiter, userRoutes);
+app.use('/api/settings', writeLimiter, settingsRoutes);
+app.use('/api/items', writeLimiter, protect, catalogItemRoutes);
+app.use('/items', writeLimiter, protect, catalogItemRoutes);
+
+app.use('/api/invoices', writeLimiter, protect, invoiceRoutes);
+app.use('/invoices', writeLimiter, protect, invoiceRoutes);
+app.use('/api/vouchers', writeLimiter, protect, invoiceRoutes);
+app.use('/vouchers', writeLimiter, protect, invoiceRoutes);
 
 // 10. 404 Route Handler (Always JSON)
 app.use((req, res) => {
@@ -162,8 +178,10 @@ const startServer = async () => {
   try {
     console.log(`[Destin Cabs Server] Initializing in ${NODE_ENV} mode...`);
     
-    // Connect to MongoDB
+    // Connect to MongoDB & seed initial superadmin + default settings
     await connectDB();
+    await seedSuperadmin();
+    await seedSettings();
 
     // Start Express listening on 0.0.0.0
     await new Promise((resolve, reject) => {

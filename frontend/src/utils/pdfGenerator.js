@@ -11,7 +11,7 @@ import { preloadAllContainerImages, isValidDataUrl } from './imageProcessor';
  * @param {string} voucherNumber - Voucher identifier for filename
  * @returns {Promise<boolean>} Resolves true when PDF is generated and downloaded
  */
-export const generateVoucherPDF = async (element, voucherNumber = 'VOUCHER') => {
+export const generateVoucherPDF = async (element, voucherNumber = 'VOUCHER', prefix = 'SUNX') => {
   if (!element) {
     throw new Error('Voucher preview element not available for PDF generation');
   }
@@ -183,9 +183,15 @@ export const generateVoucherPDF = async (element, voucherNumber = 'VOUCHER') => 
       }
     }
 
-    // 7. Save PDF with sanitized official filename
-    const cleanNumber = (voucherNumber || 'voucher').replace(/[\/\\:*?"<>|]/g, '-').trim();
-    const fileName = `DESTIN-CABS-${cleanNumber || 'VOUCHER'}.pdf`;
+    // 7. Save PDF with sanitized official filename (avoid duplicating prefix if already present)
+    const cleanNumber = (voucherNumber || 'invoice').replace(/[\/\\:*?"<>|]/g, '-').trim();
+    const cleanPrefix = (prefix || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const hasPrefix =
+      cleanPrefix && cleanNumber.toUpperCase().startsWith(`${cleanPrefix.toUpperCase()}-`);
+    const fileName =
+      hasPrefix || !cleanPrefix
+        ? `${cleanNumber || 'INVOICE'}.pdf`
+        : `${cleanPrefix}-${cleanNumber || 'INVOICE'}.pdf`;
     pdf.save(fileName);
 
     return true;

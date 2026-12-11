@@ -1,13 +1,12 @@
 const assert = require('assert');
 const {
-  calculateTotalKM,
-  calculateTotalAmount,
+  calculateLineTotal,
+  calculateInvoiceTotals,
   calculateBalance,
-  calculateDuration,
   isValidIndianPhone
 } = require('../src/utils/calculations');
 
-console.log('🧪 Starting Destin Cabs Backend Unit Tests...\n');
+console.log('🧪 Starting SUN X ENERGY SOLUTIONS Invoice Unit Tests...\n');
 
 let passed = 0;
 let failed = 0;
@@ -24,111 +23,70 @@ function test(name, fn) {
   }
 }
 
-// Test 1: Calculate Total KM
-test('calculateTotalKM standard calculation', () => {
-  const result = calculateTotalKM(100, 250);
-  assert.strictEqual(result, 150);
+test('calculateLineTotal computes integer quantity * unit price', () => {
+  assert.strictEqual(calculateLineTotal(4, 1500), 6000);
 });
 
-// Test 2: Calculate Total KM with decimals
-test('calculateTotalKM handles decimals accurately', () => {
-  const result = calculateTotalKM(120.5, 345.8);
-  assert.strictEqual(result, 225.3);
+test('calculateLineTotal handles decimal quantity and paise accurately', () => {
+  assert.strictEqual(calculateLineTotal(2.5, 199.99), 499.98);
 });
 
-// Test 3: Closing KM less than Starting KM throws error
-test('calculateTotalKM throws error when closing KM < starting KM', () => {
-  assert.throws(() => {
-    calculateTotalKM(200, 150);
-  }, /Closing KM cannot be less than Starting KM/);
+test('calculateLineTotal rejects zero or negative quantity', () => {
+  assert.throws(() => calculateLineTotal(0, 100), /Item quantity must be greater than zero/);
+  assert.throws(() => calculateLineTotal(-2, 100), /Item quantity must be greater than zero/);
 });
 
-// Test 4: Calculate Total Amount
-test('calculateTotalAmount sums taxi, toll, and night bata', () => {
-  const result = calculateTotalAmount(2500, 250, 300);
-  assert.strictEqual(result, 3050);
+test('calculateLineTotal rejects negative unit price', () => {
+  assert.throws(() => calculateLineTotal(1, -50), /Item unit price cannot be negative/);
 });
 
-// Test 5: Calculate Total Amount with optional zero/missing fields
-test('calculateTotalAmount with zero night bata and toll', () => {
-  const result = calculateTotalAmount(1800, 0, 0);
-  assert.strictEqual(result, 1800);
+test('calculateInvoiceTotals computes subtotal, tax, discount, total, and balance', () => {
+  const result = calculateInvoiceTotals(
+    [
+      { description: 'Solar Panel', quantity: 2, unitPrice: 12000 },
+      { description: 'Cable & Mounting', quantity: 1, unitPrice: 6000 }
+    ],
+    { taxPercent: 18, discount: 1000, advance: 10000 }
+  );
+
+  assert.strictEqual(result.subtotal, 30000);
+  assert.strictEqual(result.taxAmount, 5400);
+  assert.strictEqual(result.discount, 1000);
+  assert.strictEqual(result.totalAmount, 34400);
+  assert.strictEqual(result.balance, 24400);
+  assert.strictEqual(result.items[0].total, 24000);
+  assert.strictEqual(result.items[1].total, 6000);
 });
 
-// Test 6: Negative charge amounts throw error
-test('calculateTotalAmount rejects negative numbers', () => {
-  assert.throws(() => {
-    calculateTotalAmount(1500, -50, 200);
-  }, /Charge amounts cannot be negative/);
+test('calculateInvoiceTotals handles zero tax and discount', () => {
+  const result = calculateInvoiceTotals(
+    [{ description: 'Service Visit', quantity: 1, unitPrice: 1500 }],
+    { taxPercent: 0, discount: 0, advance: 1500 }
+  );
+
+  assert.strictEqual(result.subtotal, 1500);
+  assert.strictEqual(result.totalAmount, 1500);
+  assert.strictEqual(result.balance, 0);
 });
 
-// Test 7: Calculate Balance
-test('calculateBalance correctly calculates remaining amount', () => {
-  const balance = calculateBalance(3000, 1000);
-  assert.strictEqual(balance, 2000);
+test('calculateInvoiceTotals rejects empty items array', () => {
+  assert.throws(() => calculateInvoiceTotals([]), /At least one invoice item is required/);
 });
 
-// Test 8: Calculate Balance when full advance paid
-test('calculateBalance zero balance when advance equals total', () => {
-  const balance = calculateBalance(2500, 2500);
-  assert.strictEqual(balance, 0);
+test('calculateBalance computes remaining balance and rejects negative advance', () => {
+  assert.strictEqual(calculateBalance(5000, 1200), 3800);
+  assert.throws(() => calculateBalance(2000, -100), /Advance amount cannot be negative/);
 });
 
-// Test 9: Calculate Balance negative advance throws error
-test('calculateBalance rejects negative advance', () => {
-  assert.throws(() => {
-    calculateBalance(2000, -500);
-  }, /Advance amount cannot be negative/);
-});
-
-// Test 10: Calculate Duration same day
-test('calculateDuration standard day trip', () => {
-  const duration = calculateDuration('08:30', '17:45');
-  assert.strictEqual(duration.hours, 9);
-  assert.strictEqual(duration.minutes, 15);
-  assert.strictEqual(duration.totalMinutes, 555);
-  assert.strictEqual(duration.formatted, '9 hrs 15 mins');
-});
-
-// Test 11: Calculate Duration crossing midnight
-test('calculateDuration trip crossing midnight (22:00 to 02:30)', () => {
-  const duration = calculateDuration('22:00', '02:30');
-  assert.strictEqual(duration.hours, 4);
-  assert.strictEqual(duration.minutes, 30);
-  assert.strictEqual(duration.totalMinutes, 270);
-  assert.strictEqual(duration.formatted, '4 hrs 30 mins');
-});
-
-// Test 12: Calculate Duration exact hours
-test('calculateDuration exact full hours', () => {
-  const duration = calculateDuration('10:00', '15:00');
-  assert.strictEqual(duration.hours, 5);
-  assert.strictEqual(duration.minutes, 0);
-  assert.strictEqual(duration.formatted, '5 hrs');
-});
-
-// Test 13: Indian Phone number validation valid numbers
-test('isValidIndianPhone accepts standard 10 digit and +91', () => {
-  assert.strictEqual(isValidIndianPhone('9526886600'), true);
-  assert.strictEqual(isValidIndianPhone('+919526886600'), true);
-  assert.strictEqual(isValidIndianPhone('+91 95268 86600'), true);
-  assert.strictEqual(isValidIndianPhone('9847012345'), true);
-});
-
-// Test 14: Indian Phone number validation invalid numbers
-test('isValidIndianPhone rejects invalid lengths and formats', () => {
+test('isValidIndianPhone validates 10-digit and +91 numbers', () => {
+  assert.strictEqual(isValidIndianPhone('9846458514'), true);
+  assert.strictEqual(isValidIndianPhone('+91 98464 58514'), true);
   assert.strictEqual(isValidIndianPhone('12345'), false);
-  assert.strictEqual(isValidIndianPhone('5526886600'), false); // Starts with 5 (not 6-9)
-  assert.strictEqual(isValidIndianPhone('abcdefghij'), false);
-  assert.strictEqual(isValidIndianPhone(''), false);
+  assert.strictEqual(isValidIndianPhone('5123456789'), false);
 });
 
 console.log(`\n========================================`);
 console.log(`Results: ${passed} Passed, ${failed} Failed`);
 console.log(`========================================\n`);
 
-if (failed > 0) {
-  process.exit(1);
-} else {
-  process.exit(0);
-}
+process.exit(failed > 0 ? 1 : 0);
