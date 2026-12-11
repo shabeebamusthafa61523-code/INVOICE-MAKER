@@ -1,9 +1,8 @@
 # Render Infrastructure-as-Code Configuration
-# Service: Destin Cabs Backend API
-# Company: DESTIN PRIVATE LIMITED
+# Service: SUN X ENERGY SOLUTIONS Invoice Maker API
 services:
   - type: web
-    name: destin-cabs-api
+    name: sunx-invoice-maker-api
     runtime: node
     rootDir: backend
     buildCommand: npm install
@@ -15,5 +14,13 @@ services:
         value: production
       - key: MONGODB_URI
         sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPERADMIN_USERNAME
+        value: superadmin
+      - key: SUPERADMIN_PASSWORD
+        sync: false
+      - key: SUPERADMIN_NAME
+        value: Super Admin
       - key: FRONTEND_URL
         sync: false

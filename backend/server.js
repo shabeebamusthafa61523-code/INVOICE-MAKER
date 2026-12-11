@@ -27,6 +27,9 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 
 const app = express();
 
+// Trust Render / reverse-proxy headers so express-rate-limit identifies client IPs safely
+app.set('trust proxy', 1);
+
 // 3. Security Headers with Helmet
 app.use(helmet({
   crossOriginResourcePolicy: false,
@@ -41,7 +44,7 @@ const getCorsOrigins = () => {
     'http://127.0.0.1:3000'
   ];
 
-  const envOrigins = process.env.FRONTEND_URL || process.env.CLIENT_URL;
+  const envOrigins = process.env.FRONTEND_URL || process.env.CLIENT_URL || process.env.CORS_ORIGIN;
   if (envOrigins) {
     envOrigins.split(',').forEach((url) => {
       const trimmed = url.trim().replace(/\/+$/, '');
