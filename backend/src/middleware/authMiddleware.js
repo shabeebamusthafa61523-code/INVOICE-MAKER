@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 const USER_BLOCKED_MESSAGE =
-  'Your trial period is expired contact kodbrand kod.brand@gmail.com +91 9678007291';
+  'Your trial period has expired. Please contact Kodbrand at kod.brand@gmail.com or +91 9678007291.';
 
 let warnedMissingSecret = false;
 
