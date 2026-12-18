@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const USER_BLOCKED_MESSAGE =
+  'Your trial period is expired contact kodbrand kod.brand@gmail.com +91 9678007291';
+
 let warnedMissingSecret = false;
 
 const getJwtSecret = () => {
@@ -54,7 +57,7 @@ const protect = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         code: 'USER_BLOCKED',
-        message: 'Your account has been blocked by the superadmin.'
+        message: USER_BLOCKED_MESSAGE
       });
     }
 
@@ -81,5 +84,6 @@ const requireSuperadmin = (req, res, next) => {
 module.exports = {
   protect,
   requireSuperadmin,
-  getJwtSecret
+  getJwtSecret,
+  USER_BLOCKED_MESSAGE
 };

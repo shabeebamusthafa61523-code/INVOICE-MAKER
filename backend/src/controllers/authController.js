@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { getJwtSecret } = require('../middleware/authMiddleware');
+const { getJwtSecret, USER_BLOCKED_MESSAGE } = require('../middleware/authMiddleware');
 
 /**
  * POST /api/auth/login
@@ -38,7 +38,7 @@ const login = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         code: 'USER_BLOCKED',
-        message: 'Your account has been blocked by the superadmin.'
+        message: USER_BLOCKED_MESSAGE
       });
     }
 
